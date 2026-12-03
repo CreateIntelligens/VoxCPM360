@@ -44,6 +44,9 @@ from gateway.constants import QUEUE_POLICY_REJECT, QUEUE_POLICY_WAIT, QUEUE_REJE
 from gateway.presets import _VOXCPM2_DEFAULT_TIMESTEPS
 from gateway.streaming import _STREAMING_END, _StreamingReady, _PreparedSynthesisRequest, _NativeSynthesisStream, _ManagedStreamingResponse
 from gateway.concurrency import _SessionWaiter, _GPUSessionGate, _NativeCoalescedItem, _NativeCoalescer
+from gateway.reference_speed import is_default_speed, speed_up_reference
+from gateway.service_lang import service_lang
+from gateway.text_preprocess import preprocess_taiwanese
 
 class TTSGateway:
     def __init__(
@@ -877,10 +880,60 @@ class TTSGateway:
         return {"engines": engines}
 
     @staticmethod
+    def _prepare_generation_request(request: dict[str, Any]) -> dict[str, Any]:
+        """進 GPU gate 前的準備：台語文字前處理、語速改由加速參考音達成。
+
+        回傳的 "speed" 是合成後還要做的 time-stretch 倍率：有參考音時參考音
+        已經加速，這裡歸 1；沒有參考音（只用 Barbet speaker centroid 或關閉
+        預設參考音）才退回後製變速。會跑 ffmpeg，呼叫端要放進 thread。
+        """
+        prepared = dict(request)
+        if service_lang() == "tw":
+            text, unresolved = preprocess_taiwanese(str(prepared.get("text", "")))
+            prepared["text"] = text
+            if unresolved:
+                logger.info(
+                    "synthesis.text_preprocess unresolved_markup_count=%d",
+                    len(unresolved),
+                )
+        speed = float(prepared.get("speed", 1.0))
+        reference = prepared.get("reference_path")
+        if reference and not is_default_speed(speed):
+            try:
+                prepared["reference_path"] = speed_up_reference(reference, speed)
+            except subprocess.CalledProcessError as exc:
+                raise HTTPException(
+                    status_code=422,
+                    detail="參考音無法調整語速，請確認是可播放的音檔",
+                ) from exc
+            prepared["speed"] = 1.0
+        return prepared
+
+    @classmethod
+    async def _prepare_generation_requests(
+        cls,
+        requests: list[dict[str, Any]],
+    ) -> list[dict[str, Any]]:
+        def prepare_all() -> list[dict[str, Any]]:
+            return [cls._prepare_generation_request(r) for r in requests]
+
+        needs_ffmpeg = any(
+            r.get("reference_path") and not is_default_speed(r.get("speed", 1.0))
+            for r in requests
+        )
+        # 文字前處理只是正規表示式，直接跑；多一次 thread 往返會打亂
+        # 合流器「已經在等的請求」的時序。只有要跑 ffmpeg 才進 thread。
+        if needs_ffmpeg:
+            return await asyncio.to_thread(prepare_all)
+        return prepare_all()
+
+    @staticmethod
     def _apply_speed(audio: np.ndarray, speed: float) -> np.ndarray:
-        """後製變速。模型本身沒有語速控制 —— VoxCPM / Barbet 都是 AR + flow
-        matching，沒有 duration predictor，語速隱含繼承自參考音。這裡用相位
-        聲碼器做不變調的 time-stretch，是唯一不重訓就能調的手段。
+        """後製變速，只在沒有參考音可加速時使用（見 _prepare_generation_request）。
+
+        模型本身沒有語速控制 —— VoxCPM / Barbet 都是 AR + flow matching，
+        沒有 duration predictor，語速隱含繼承自參考音。相位聲碼器超過 1.25 倍
+        金屬感就很明顯。
         """
         if abs(speed - 1.0) < 1e-3:
             return audio
@@ -1072,21 +1125,26 @@ class TTSGateway:
         speed: float = 1.0,
         seed: int | None = None,
     ) -> tuple[bytes, dict[str, str]]:
+        [request] = await self._prepare_generation_requests(
+            [
+                {
+                    "text": text,
+                    "control_instruction": control_instruction,
+                    "reference_path": reference_path,
+                    "prompt_text": prompt_text,
+                    "cfg_value": cfg_value,
+                    "normalize": normalize,
+                    "denoise": denoise,
+                    "inference_timesteps": inference_timesteps,
+                    "speed": speed,
+                    "seed": seed,
+                }
+            ]
+        )
         return await self._native_coalescer.submit(
             request_id=request_id,
             model_id=model_id,
-            request={
-                "text": text,
-                "control_instruction": control_instruction,
-                "reference_path": reference_path,
-                "prompt_text": prompt_text,
-                "cfg_value": cfg_value,
-                "normalize": normalize,
-                "denoise": denoise,
-                "inference_timesteps": inference_timesteps,
-                "speed": speed,
-            "seed": seed,
-            },
+            request=request,
         )
 
     async def synthesize_native_stream(
@@ -1102,12 +1160,22 @@ class TTSGateway:
         normalize: bool,
         denoise: bool,
         inference_timesteps: int,
+        speed: float = 1.0,
         queue_policy: str = QUEUE_POLICY_WAIT,
     ) -> _NativeSynthesisStream:
+        [prepared] = await self._prepare_generation_requests(
+            [{"text": text, "reference_path": reference_path, "speed": speed}]
+        )
+        if not is_default_speed(prepared["speed"]):
+            # 串流沒有完整音訊可做後製變速，只能靠加速參考音。
+            raise HTTPException(
+                status_code=422,
+                detail="串流調整語速需要參考音",
+            )
         generation_request = {
-            "text_input": text,
+            "text_input": prepared["text"],
             "control_instruction": control_instruction,
-            "reference_wav_path_input": reference_path,
+            "reference_wav_path_input": prepared["reference_path"],
             "prompt_text": prompt_text,
             "cfg_value_input": cfg_value,
             "do_normalize": normalize,
@@ -1190,6 +1258,7 @@ class TTSGateway:
         """
         if not requests:
             return [], self._job_timing_headers(0.0, 0.0)
+        requests = await self._prepare_generation_requests(requests)
 
         def generate() -> list[tuple[int, np.ndarray]]:
             results = self._generate_native_batch_results(
@@ -1314,6 +1383,12 @@ class TTSGateway:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
         actual_seed = seed if seed is not None else secrets.randbelow(2**31)
+        [prepared] = await self._prepare_generation_requests(
+            [{"text": text, "reference_path": reference_path, "speed": speed}]
+        )
+        text = prepared["text"]
+        reference_path = prepared["reference_path"]
+        speed = prepared["speed"]
 
         def generate() -> tuple[int, np.ndarray, float]:
             return self.barbet_runtime.synthesize(

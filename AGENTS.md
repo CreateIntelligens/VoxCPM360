@@ -467,6 +467,23 @@ log 以 `received → queued → started → completed/rejected` 追蹤。相關
 兩筆 reject 不會搶到同一個空位。pending 名額本身已滿時仍回原本的
 `reason=queue_full`（`Retry-After: 30`）。CastVoice batch 不支援此欄位。
 
+**語速＝加速參考音（2026-12-03）**：模型沒有語速控制，語速跟著參考音走
+（參考音 1.3 倍 → 輸出 1.27 倍；1.6 倍 → 1.61 倍）。`speed` 改成推理前用
+ffmpeg `atempo` 加速參考音（`gateway/reference_speed.py`），不再後製 time-stretch；
+互動、串流、CastVoice 單筆與批次都適用，串流也能調語速了。加速檔依「內容＋倍率」
+快取在 `VOXCPM_REFERENCE_SPEED_CACHE`（預設 `/tmp/voxcpm-reference-speed`，留最新 128 個）。
+完全沒有參考音時才退回後製變速；串流無法後製，沒參考音又 `speed≠1` 回 422。
+入口在 `TTSGateway._prepare_generation_request`，在進 GPU gate 前於 thread 執行。
+
+**台語文字前處理（2026-12-03）**：只有台語服務套用（`gateway/text_preprocess.py`），
+歷史紀錄保留原文。依序：
+1. `{詞}` 查 `gateway/data/tailo_lexicon.tsv`（CosyVoice `/api/tailo` 快照，59,774 條）轉調號台羅；
+   `{詞|台羅}` 直接用給的讀音（詞典有錯讀：有→iú、安心→an）。查不到就拿掉括號照念。
+   **只轉標記的那段**：整句自動斷詞會切錯（「家長會使」→「家長會」＋「使」）。
+2. `gateway/data/pronunciations.json` 裡實聽確認念錯的詞（哺乳室／飼奶室 → tshī-ling-sik）不必標記就換。
+3. 電話號碼轉逐字國字分段（零九一二，三四五，六七八）；其他數字模型念台語，不動。
+4. 數字調台羅（the3-hui7）轉調號：數字調的數字會被念出來；A4、mp3 這類不動。
+
 **台語／華語兩個服務（2026-11-23）**：`app`（台語，一律啟動）之外可多開
 `app-zh`（官方 `openbmb/VoxCPM2` 念華語），`.env` 設 `COMPOSE_PROFILES=zh` 才會起來。
 同一個 `/api/`，nginx 只看網址的 `?lang=`：沒帶／`tw` → 台語，`zh` → 華語，
