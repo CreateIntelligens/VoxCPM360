@@ -1067,7 +1067,8 @@ def test_native_streaming_removes_uploaded_reference_after_response(monkeypatch)
             {"engine_id": "barbet"},
             "串流端點目前僅支援 voxcpm2 引擎",
         ),
-        ({"speed": "1.5"}, "串流端點不支援語速調整"),
+        # 沒有參考音可加速時，串流無法後製變速。
+        ({"speed": "1.5"}, "串流調整語速需要參考音"),
     ],
 )
 def test_native_streaming_rejects_unsupported_options(
@@ -1076,6 +1077,7 @@ def test_native_streaming_rejects_unsupported_options(
     detail,
 ):
     monkeypatch.setenv("VOXCPM_PRELOAD", "false")
+    monkeypatch.setenv("VOXCPM_DEFAULT_REFERENCE", "")
     app = api.create_app(
         FakeStreamingDemo(),
         barbet_runtime=FakeBarbetRuntime(),

@@ -246,7 +246,6 @@ function App() {
     selectedEngine?.capabilities.default_inference_timesteps ?? 10;
   const steps = stepsOverride ?? stepsDefault;
   const streamingActive = streaming && supportsStreaming;
-  const effectiveSpeed = streamingActive ? 1 : speed;
   const selectedReferencePreset = useMemo(
     () =>
       catalog.reference_presets.find(
@@ -488,7 +487,7 @@ function App() {
         speakerId,
         cfgValue,
         inferenceTimesteps: stepsOverride ?? undefined,
-        speed: effectiveSpeed,
+        speed,
         normalize,
         denoise,
         seed: !streamingActive && seed ? Number(seed) : undefined,
@@ -517,7 +516,7 @@ function App() {
         seed: result.seed,
         cfgValue,
         inferenceTimesteps: steps,
-        speed: effectiveSpeed,
+        speed,
         normalize,
         denoise,
         promptText: promptText.trim() || undefined,
@@ -1055,18 +1054,17 @@ function App() {
                 <label className="range-field">
                   <span>
                     <span className="field-label">
-                      語速（{streamingActive ? "串流固定" : "後製變速"}）
+                      語速（參考音加速）
                     </span>
-                    <output>{effectiveSpeed.toFixed(2)}x</output>
+                    <output>{speed.toFixed(2)}x</output>
                   </span>
                   <input
                     type="range"
                     min="0.5"
                     max="2"
                     step="0.05"
-                    value={effectiveSpeed}
+                    value={speed}
                     onChange={(event) => setSpeed(Number(event.target.value))}
-                    disabled={streamingActive}
                   />
                 </label>
                 <label className="toggle-row">
@@ -1111,7 +1109,7 @@ function App() {
                 <strong>串流生成</strong>
                 <small id="streaming-help">
                   {supportsStreaming
-                    ? "邊生成邊播放；語速固定 1.00x，隨機種子停用"
+                    ? "邊生成邊播放；隨機種子停用"
                     : "目前選取的引擎不支援串流"}
                 </small>
               </span>

@@ -238,11 +238,6 @@ def register_interactive_routes(app, gateway, history_lock):
                 status_code=422,
                 detail="串流端點目前僅支援 voxcpm2 引擎",
             )
-        if streaming and abs(speed - 1.0) >= 1e-3:
-            raise HTTPException(
-                status_code=422,
-                detail="串流端點不支援語速調整",
-            )
 
         temp_path: str | None = None
         active_reference: str | None = None
@@ -377,8 +372,8 @@ def register_interactive_routes(app, gateway, history_lock):
         # 聽感是「音量爆掉像大聲吼叫」。
         normalize: bool = Form(True),
         denoise: bool = Form(False),
-        # 模型無語速控制，這是合成後的 time-stretch。0.8~1.25 聽感乾淨，
-        # 超出後相位聲碼器的金屬感開始明顯，故上下限收在 0.5/2.0。
+        # 模型無語速控制，語速跟著參考音走：先把參考音加速到這個倍率再推理
+        # （gateway.reference_speed）。沒有參考音時才退回合成後 time-stretch。
         speed: float = Form(1.0),
         seed: int | None = Form(None),
         # wait＝滿載時排隊（預設）；reject＝沒有空的 GPU slot 就立刻 429。
@@ -567,6 +562,7 @@ def register_interactive_routes(app, gateway, history_lock):
                 normalize=prepared.normalize,
                 denoise=prepared.denoise,
                 inference_timesteps=prepared.inference_timesteps,
+                speed=prepared.speed,
                 queue_policy=queue_policy,
             )
         except BaseException:

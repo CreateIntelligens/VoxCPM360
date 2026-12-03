@@ -44,6 +44,7 @@ from gateway.service_lang import ServiceLangMiddleware, service_lang
 from gateway.presets import _COSY_PROMPT_TEXT, _DEFAULT_CONTROL_INSTRUCTION, _DEFAULT_REFERENCE_PRESET_ID, _HISTORY_DIR, _LANG_NAN_TW, _LANG_ZH_TW, _MODEL_REGISTRY_PATH, _REFERENCE_AUDIO_DIR, _REFERENCE_AUDIO_PRESETS, _VOXCPM2_DEFAULT_TIMESTEPS, _by_id, _find_reference_preset
 from gateway.history import _delete_generation_history, _load_generation_history, _save_generation_history, _wav_to_mp3
 from gateway.castvoice import _CASTVOICE_BATCH_DIR, _CASTVOICE_BATCH_MAX_ITEMS, _CASTVOICE_DEFINITIONS, _CASTVOICE_DEFINITIONS_BY_ID, _CASTVOICE_MODEL_VERSION, _TTS_API_KEY
+from gateway.text_preprocess import load_lexicon
 from gateway.watchdog import WorkerWatchdog
 from gateway.constants import BASE_MODEL_PREFIX, LORA_MODEL_PREFIX, PUBLIC_BASE_MODEL_ID
 from gateway.streaming import _STREAMING_END, _StreamingReady, _PreparedSynthesisRequest, _NativeSynthesisStream, _ManagedStreamingResponse
@@ -100,6 +101,9 @@ def create_app(
                 logger.exception(
                     "VoxCPM2 inference warmup failed; continuing startup"
                 )
+        if service_lang() == "tw":
+            # 第一次 {詞} 查詢才載入詞典會卡住 event loop 約 30 ms，啟動時先載。
+            await asyncio.to_thread(load_lexicon)
         app.state.castvoice_batch_manager.start()
         watchdog_task = None
         if os.environ.get("VOXCPM_WATCHDOG_ENABLED", "true").lower() == "true":
