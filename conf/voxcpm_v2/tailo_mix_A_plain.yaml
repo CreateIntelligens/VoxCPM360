@@ -1,0 +1,33 @@
+# 台羅混排實驗（docs/plans/2026-12-03-data-audit-and-tailo-training-plan.md）。
+# A_plain 與 B_tailo 用同一批稽核過的 naer 句子、同一份照原文的驗證集，只差訓練文字：
+# B 組 60% 的句子把 1～2 個多字漢字詞換成官方台羅，測線上 {詞} 用法會不會念得更準。
+# 底模是正式上線的 0820；naer 已在它的 mixed 訓練資料裡，這裡比的是兩組之間的差。
+pretrained_path: /app/checkpoints/ft-mixed-lr2e5-avgE-e12run-0820
+train_manifest: /app/data/tailo_exp/manifests/train_plain.jsonl
+val_manifest: /app/data/tailo_exp/manifests/val_plain.jsonl
+sample_rate: 16000
+out_sample_rate: 48000
+batch_size: 1
+grad_accum_steps: 2
+num_workers: 4
+num_epochs: 2
+valid_per_epoch: 2
+save_per_epoch: 1
+log_interval: 50
+learning_rate: 0.0001
+weight_decay: 0.01
+warmup_steps: 100
+max_batch_tokens: 4096
+max_grad_norm: 1.0
+save_path: /app/checkpoints/lora-tailo-a-plain-1203
+tensorboard: /app/checkpoints/lora-tailo-a-plain-1203/logs
+lambdas:
+  loss/diff: 1.0
+  loss/stop: 1.0
+lora:
+  enable_lm: true
+  enable_dit: true
+  enable_proj: false
+  r: 32
+  alpha: 32
+  dropout: 0.05
