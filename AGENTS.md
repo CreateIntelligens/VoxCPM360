@@ -301,6 +301,12 @@ Taipei-1 無 docker、無 sudo。GB10 與 A4000 **不同網段，兩者無法直
   推論時 `{詞}` 展開成台羅才念得出來（2026-12-03 統計）。
 - `mixed` 因此兩種寫法都有。
 
+**tai8 全量稽核（2026-12-06）**：Breeze 逐句比對全部 305,008 句，train 剔除 3.28%（8,499 句），
+清理後 250,420 句在 `data/tai8_audit/clean_manifests/`。剔除的主體是 drama1 的 10 集**錯位區段**
+（ep081、196、241、243、245、246、255、257、258、259），與 2026-09 互相關調查的集數與起點完全一致。
+⚠️ Breeze 常把台語判成別的語言，「轉不出中文」要再用 R2T2 確認才能剔除（35% 其實是好資料）。
+詳見 `docs/plans/2026-12-06-tai8-audit.md`。
+
 ### 7.2.2 Barbet／BlueMagpie 換腦的結論
 
 `models/barbet/tai8-barbet-merge-v0` 由 `merge_voxcpm_acoustic.py` **拼接**而成
