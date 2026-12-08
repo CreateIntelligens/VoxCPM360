@@ -503,6 +503,11 @@ ffmpeg `atempo` 加速參考音（`gateway/reference_speed.py`），不再後製
 關鍵詞命中掉約 10 個百分點（0.93 → 0.83，信賴區間不含 0）。拿 1,840 句混台羅資料訓 LoRA 也補不回來。
 詳見 `docs/plans/2026-12-03-data-audit-and-tailo-training-plan.md` 第 7 節。
 
+**CastVoice 金鑰可多把（2026-12-08）**：`TTS_API_KEY` 用逗號分隔可放多把（去空白、忽略空字串），
+`/api/v1/tts/*` 的 Bearer 等於任一把就通過，逐把 `secrets.compare_digest` 比完才回傳。輪替時先放
+「舊值,新值」、呼叫方都換好再改成只剩新值；改 `.env` 後要 `docker compose up -d --no-deps --force-recreate app app-zh`。
+設了值卻只有逗號時一律 401（不會變成不驗證）。實作在 `gateway/castvoice.py` 的 `api_key_matches`。
+
 **台語／華語兩個服務（2026-11-23）**：`app`（台語，一律啟動）之外可多開
 `app-zh`（官方 `openbmb/VoxCPM2` 念華語），`.env` 設 `COMPOSE_PROFILES=zh` 才會起來。
 同一個 `/api/`，nginx 只看網址的 `?lang=`：沒帶／`tw` → 台語，`zh` → 華語，
