@@ -2292,6 +2292,65 @@ def test_castvoice_synthesize_requires_bearer_token_when_configured(monkeypatch)
     assert authorized.status_code == 200
 
 
+def test_castvoice_accepts_any_of_comma_separated_keys(monkeypatch):
+    # 輪替期間 .env 寫「舊值,新值」，兩把都要能用，其他的都不行。
+    monkeypatch.setenv("VOXCPM_PRELOAD", "false")
+    monkeypatch.setattr(gateway.castvoice, "_TTS_API_KEY", " old-key , new-key ,")
+    app = api.create_app(FakeDemo(), barbet_runtime=FakeBarbetRuntime())
+    body = {"text": "hi", "voice_id": "voxcpm2-cosy-young-female-01"}
+
+    with TestClient(app) as client:
+        statuses = {
+            token: client.post(
+                "/api/v1/tts/synthesize",
+                json=body,
+                headers={"Authorization": f"Bearer {token}"},
+            ).status_code
+            for token in ("old-key", "new-key", "old-key,new-key", "", "other")
+        }
+
+    assert statuses == {
+        "old-key": 200,
+        "new-key": 200,
+        "old-key,new-key": 401,
+        "": 401,
+        "other": 401,
+    }
+
+
+def test_parse_api_keys_strips_and_drops_empty_entries():
+    assert gateway.castvoice.parse_api_keys(" a , b ,, ") == ("a", "b")
+    assert gateway.castvoice.parse_api_keys("single") == ("single",)
+    assert gateway.castvoice.parse_api_keys("") == ()
+
+
+def test_api_key_matches_fails_closed_when_only_separators():
+    # 設了值卻沒有任何金鑰（例如只有逗號）時不可變成不驗證
+    assert not gateway.castvoice.api_key_matches("", ",")
+    assert not gateway.castvoice.api_key_matches(",", ",")
+
+
+def test_api_key_matches_handles_non_ascii_tokens():
+    # compare_digest 對非 ASCII 的 str 會丟 TypeError；以 bytes 比較才不會變成 500
+    assert not gateway.castvoice.api_key_matches("金鑰", "secret")
+    assert gateway.castvoice.api_key_matches("金鑰", "secret,金鑰")
+
+
+def test_castvoice_rejects_everything_when_key_is_only_separators(monkeypatch):
+    monkeypatch.setenv("VOXCPM_PRELOAD", "false")
+    monkeypatch.setattr(gateway.castvoice, "_TTS_API_KEY", ",")
+    app = api.create_app(FakeDemo(), barbet_runtime=FakeBarbetRuntime())
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/v1/tts/synthesize",
+            json={"text": "hi", "voice_id": "voxcpm2-cosy-young-female-01"},
+            headers={"Authorization": "Bearer ,"},
+        )
+
+    assert response.status_code == 401
+
+
 def test_castvoice_synthesize_returns_429_with_retry_after_when_queue_full(monkeypatch):
     monkeypatch.setenv("VOXCPM_PRELOAD", "false")
     monkeypatch.setenv("VOXCPM_MAX_PENDING_SYNTHESIS", "0")

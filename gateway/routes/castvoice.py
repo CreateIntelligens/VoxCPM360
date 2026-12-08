@@ -61,13 +61,14 @@ def register_castvoice_routes(app, gateway, demo, helpers):
     _available_reference_presets = helpers["_available_reference_presets"]
     _resolve_reference_audio = helpers["_resolve_reference_audio"]
     def _require_castvoice_auth(request: Request) -> None:
-        """驗證 Authorization: Bearer <TTS_API_KEY>。未設定 TTS_API_KEY 時
+        """驗證 Authorization: Bearer <TTS_API_KEY 其中一把>。未設定 TTS_API_KEY 時
         （本機開發）略過驗證。"""
-        if not gw_castvoice._TTS_API_KEY:
+        configured = gw_castvoice._TTS_API_KEY
+        if not configured:
             return
         auth_header = request.headers.get("authorization", "")
         scheme, _, token = auth_header.partition(" ")
-        if scheme.lower() != "bearer" or token != gw_castvoice._TTS_API_KEY:
+        if scheme.lower() != "bearer" or not gw_castvoice.api_key_matches(token, configured):
             raise HTTPException(status_code=401, detail="缺少或無效的 API token")
 
     def _castvoice_error(status_code: int, error: str, message: str, **headers: str) -> JSONResponse:

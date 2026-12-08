@@ -712,7 +712,26 @@ def _compute_castvoice_model_version() -> str:
 
 
 _CASTVOICE_MODEL_VERSION = _compute_castvoice_model_version()
+# 原始字串；逗號分隔可放多把（輪替期間新舊並存），用 parse_api_keys／api_key_matches 解讀。
 _TTS_API_KEY = os.environ.get("TTS_API_KEY", "").strip()
+
+
+def parse_api_keys(value: str) -> tuple[str, ...]:
+    """TTS_API_KEY 以逗號分隔多把金鑰：去頭尾空白、忽略空字串。"""
+    return tuple(key.strip() for key in value.split(",") if key.strip())
+
+
+def api_key_matches(token: str, configured: str) -> bool:
+    """token 是否等於任一把設定的金鑰。
+
+    每把都比完才回傳、不提早結束，比對時間就不會透露是哪一把、對了多少。
+    設了值卻解析不出任何金鑰（例如只有逗號）時一律不通過，不會變成不驗證。
+    """
+    token_bytes = token.encode("utf-8")
+    matched = False
+    for key in parse_api_keys(configured):
+        matched |= secrets.compare_digest(token_bytes, key.encode("utf-8"))
+    return matched
 _CASTVOICE_BATCH_DIR = Path(
     os.environ.get(
         "VOXCPM_CASTVOICE_BATCH_DIR",
