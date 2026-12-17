@@ -30,9 +30,10 @@ from audit_naer_asr import BREEZE_URL, R2T2_URL, _S2T, cjk_chars, overlap, trans
 
 
 def transcribe_both(path: Path) -> dict:
+    # R2T2_URL 為空：只用 Breeze，R2T2 相關分數記成 None（不是 0）
     return {
         "breeze": transcribe(BREEZE_URL, path),
-        "r2t2": _S2T.convert(transcribe(R2T2_URL, path)),
+        "r2t2": _S2T.convert(transcribe(R2T2_URL, path)) if R2T2_URL else None,
     }
 
 
@@ -70,7 +71,8 @@ def main() -> None:
         item = items[uid]
         real = cache[item["audio"]]
         synth = cache[str(wav)]
-        real_kw = keyword_rate(item["word_hanlo"], real["r2t2"])
+        has_r2t2 = real.get("r2t2") is not None and synth.get("r2t2") is not None
+        real_kw = keyword_rate(item["word_hanlo"], real["r2t2"]) if has_r2t2 else 0.0
         with wave.open(str(wav)) as handle:
             ratio = handle.getnframes() / handle.getframerate() / item["duration"]
         rows.append(
@@ -79,7 +81,7 @@ def main() -> None:
                 "condition": condition,
                 "utterance_id": uid,
                 "seed": seed,
-                "r2t2_vs_real": overlap(synth["r2t2"], real["r2t2"]),
+                "r2t2_vs_real": overlap(synth["r2t2"], real["r2t2"]) if has_r2t2 else None,
                 "breeze_vs_real": overlap(synth["breeze"], real["breeze"]),
                 "keyword": keyword_rate(item["word_hanlo"], synth["r2t2"]) / real_kw if real_kw > 0 else None,
                 "duration_ratio": ratio,
@@ -104,7 +106,7 @@ def main() -> None:
         per_item: dict[str, list[str]] = defaultdict(list)
         for row in group:
             per_item[row["utterance_id"]].append(row["r2t2"])
-        agree = [overlap(a[0], a[1]) for a in per_item.values() if len(a) >= 2]
+        agree = [overlap(a[0], a[1]) for a in per_item.values() if len(a) >= 2 and None not in a[:2]]
         summary[f"{model}/{condition}"] = {
             "n": len(group),
             "r2t2_vs_real": mean([r["r2t2_vs_real"] for r in group]),
