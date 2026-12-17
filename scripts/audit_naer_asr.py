@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import concurrent.futures as cf
 import json
+import os
 import random
 import re
 import subprocess
@@ -31,7 +32,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from naer_tailo import NAER_ROOT, align, load_annotation, syllable_count  # noqa: E402
 
 BREEZE_URL = "http://localhost:8801/transcribe"
-R2T2_URL = "http://localhost:8803/transcribe"
+# 設成空字串（R2T2_URL=）就不呼叫 R2T2；服務停用時用這個，不要讓每筆請求失敗
+R2T2_URL = os.environ.get("R2T2_URL", "http://localhost:8803/transcribe")
 _CJK_RE = re.compile(r"[㐀-鿿\U00020000-\U0002ffff]")
 _S2T = opencc.OpenCC("s2t")
 
@@ -49,16 +51,20 @@ def overlap(hypothesis: str, reference: str) -> float | None:
 
 
 def transcribe(url: str, path: Path) -> str:
+    # 服務連不上或回傳不是 JSON 就報錯：回空字串會被當成「轉寫不出任何字」，
+    # 重疊率變 0，悄悄改變念壞率（12/17 R2T2 停用時就這樣混進評分）
     result = subprocess.run(
-        ["curl", "-s", "--max-time", "120", "-F", f"file=@{path}", url],
+        ["curl", "-sS", "-f", "--max-time", "120", "-F", f"file=@{path}", url],
         capture_output=True,
         text=True,
         check=False,
     )
+    if result.returncode != 0:
+        raise RuntimeError(f"ASR 服務 {url} 失敗（curl {result.returncode}）：{result.stderr.strip()}")
     try:
         return json.loads(result.stdout).get("text") or ""
-    except json.JSONDecodeError:
-        return ""
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"ASR 服務 {url} 回傳的不是 JSON：{result.stdout[:200]!r}") from exc
 
 
 def audio_path(manifest: Path, audio: str) -> Path:
