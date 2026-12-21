@@ -72,7 +72,9 @@ def main() -> None:
         real = cache[item["audio"]]
         synth = cache[str(wav)]
         has_r2t2 = real.get("r2t2") is not None and synth.get("r2t2") is not None
-        real_kw = keyword_rate(item["word_hanlo"], real["r2t2"]) if has_r2t2 else 0.0
+        # 只有台羅實驗的評估集有被替換的詞；eval_roundtrip.py 的沒有。
+        word = item.get("word_hanlo")
+        real_kw = keyword_rate(word, real["r2t2"]) if word and has_r2t2 else 0.0
         with wave.open(str(wav)) as handle:
             ratio = handle.getnframes() / handle.getframerate() / item["duration"]
         rows.append(
@@ -83,7 +85,9 @@ def main() -> None:
                 "seed": seed,
                 "r2t2_vs_real": overlap(synth["r2t2"], real["r2t2"]) if has_r2t2 else None,
                 "breeze_vs_real": overlap(synth["breeze"], real["breeze"]),
-                "keyword": keyword_rate(item["word_hanlo"], synth["r2t2"]) / real_kw if real_kw > 0 else None,
+                "keyword": keyword_rate(word, synth["r2t2"]) / real_kw if real_kw > 0 else None,
+                # tai8 字幕是華語，Breeze 也寫華語，可以直接比；naer 是台語漢字，這項偏低是正常的。
+                "breeze_vs_text": overlap(synth["breeze"], item["plain"]),
                 "duration_ratio": ratio,
                 "truncated": ratio < 0.5 or ratio > 2.0,
                 "r2t2": synth["r2t2"],
@@ -111,6 +115,7 @@ def main() -> None:
             "n": len(group),
             "r2t2_vs_real": mean([r["r2t2_vs_real"] for r in group]),
             "breeze_vs_real": mean([r["breeze_vs_real"] for r in group]),
+            "breeze_vs_text": mean([r["breeze_vs_text"] for r in group]),
             "keyword": mean([r["keyword"] for r in group]),
             "seed_agree": mean(agree),
             "truncated": sum(r["truncated"] for r in group),
@@ -129,7 +134,7 @@ def paired_differences(rows: list[dict], resamples: int = 5000) -> dict:
 
     per_item: dict[tuple[str, str, str, str], list[float]] = defaultdict(list)
     for row in rows:
-        for metric in ("keyword", "r2t2_vs_real", "breeze_vs_real"):
+        for metric in ("keyword", "r2t2_vs_real", "breeze_vs_real", "breeze_vs_text"):
             if row[metric] is not None:
                 per_item[(row["model"], row["condition"], metric, row["utterance_id"])].append(row[metric])
     means = {key: statistics.fmean(values) for key, values in per_item.items()}
@@ -137,7 +142,7 @@ def paired_differences(rows: list[dict], resamples: int = 5000) -> dict:
     rng = random.Random(0)
     result = {}
     for condition in ("plain", "tailo"):
-        for metric in ("keyword", "r2t2_vs_real", "breeze_vs_real"):
+        for metric in ("keyword", "r2t2_vs_real", "breeze_vs_real", "breeze_vs_text"):
             for i, a in enumerate(models):
                 for b in models[i + 1 :]:
                     diffs = [
