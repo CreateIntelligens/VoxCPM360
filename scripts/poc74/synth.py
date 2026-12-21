@@ -139,7 +139,8 @@ def main():
     sets_dir = Path(args.sets_dir)
     refs = json.loads((sets_dir / "refs_zh.json").read_text())
     rows = load_set(sets_dir, args.set)
-    out_dir = Path(args.out) / args.system / args.set
+    # 藍鵲與 BreezyVoice 載入時會 chdir，先轉成絕對路徑
+    out_dir = (Path(args.out) / args.system / args.set).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     if args.system == "voxcpm_zh":
         refs = {k: {**v, "wav": v["wav"].replace("/app/", "/home/altos/VoxCPM360/")} for k, v in refs.items()}

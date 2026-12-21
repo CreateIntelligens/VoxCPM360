@@ -99,11 +99,13 @@ def taiwanese() -> list:
                 continue
             scores = [v["score"] for v in group.values() if v["score"] is not None]
             kws = [v["kw"] for v in group.values() if v["kw"] is not None]
-            ratio = [v["sec"] / rows[system, "plain", k[2], k[3]]["sec"] for k, v in group.items()]
+            ratio = [v["sec"] / rows[system, "plain", k[2], k[3]]["sec"] for k, v in group.items()
+                     if (system, "plain", k[2], k[3]) in rows]
+            length = f"{statistics.median(ratio):.2f}" if ratio else "—"
             bad = sum(s < 0.3 for s in scores)
             lines.append(
                 f"| {cond} | {system} | {statistics.fmean(scores):.3f} | {bad}/{len(scores)} | "
-                f"{statistics.fmean(kws):.3f}（n={len(kws)}） | {statistics.median(ratio):.2f} |"
+                f"{statistics.fmean(kws):.3f}（n={len(kws)}） | {length} |"
             )
     lines += ["", "| 比較 | 指標 | 差值 [95% CI] |", "|---|---|---|"]
 
@@ -161,8 +163,9 @@ def chinese() -> list:
             e = errs[system, cond]
             if not e:
                 continue
-            ratio = statistics.median(seconds(wavs[system, cond, u]) / seconds(base[system, u]) for u in e)
-            lines.append(f"| {label} | {name} | {sum(a for a, _ in e.values()) / sum(b for _, b in e.values()):.2%} | {ratio:.2f} |")
+            pairs = [seconds(wavs[system, cond, u]) / seconds(base[system, u]) for u in e if (system, u) in base]
+            ratio = f"{statistics.median(pairs):.2f}" if pairs else "—"
+            lines.append(f"| {label} | {name} | {sum(a for a, _ in e.values()) / sum(b for _, b in e.values()):.2%} | {ratio} |")
     lines += ["", "## 中英夾雜（藍鵲官方 cs_100）", "",
               "| 系統 | 錯誤率（中文算字、英文算詞） | 英文詞正確率 |", "|---|---:|---:|"]
     per = defaultdict(dict)

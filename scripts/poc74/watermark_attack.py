@@ -39,7 +39,7 @@ def apply(y, name, spec):
         mid, mp3 = TMP / "atk_mid.wav", TMP / "atk_mid.mp3"
         ffmpeg("-i", src, "-ar", 8000, mid)
         ffmpeg("-i", mid, "-c:a", "libmp3lame", "-b:a", "32k", mp3)
-        ffmpeg("-i", mp3, "-af", f"asetrate={SR * 1.05},aresample={SR}", "-ar", SR, "-c:a", "pcm_f32le", dst)
+        ffmpeg("-i", mp3, "-af", f"aresample={SR},asetrate={SR * 1.05},aresample={SR}", "-ar", SR, "-c:a", "pcm_f32le", dst)
     elif spec == "mp3x3":
         cur = src
         for i in range(3):

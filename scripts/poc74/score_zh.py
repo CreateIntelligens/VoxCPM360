@@ -32,13 +32,13 @@ _PUNCT = re.compile(r"[\W_]+", re.UNICODE)
 
 def transcribe_breeze(path: Path) -> str:
     out = subprocess.run(
-        ["curl", "-s", "--max-time", "120", "-F", f"file=@{path}", BREEZE_URL],
+        ["curl", "-sS", "-f", "--max-time", "120", "-F", f"file=@{path}", BREEZE_URL],
         capture_output=True, text=True, check=False,
     )
-    try:
-        return json.loads(out.stdout).get("text") or ""
-    except json.JSONDecodeError:
-        return ""
+    # 失敗不可當成空白轉寫：會被寫進快取、整句算錯，重跑也不會補
+    if out.returncode != 0:
+        raise RuntimeError(f"Breeze 失敗（curl {out.returncode}）：{path} {out.stderr.strip()}")
+    return json.loads(out.stdout).get("text") or ""
 
 
 def normalize(text: str) -> str:

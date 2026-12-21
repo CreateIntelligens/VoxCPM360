@@ -21,7 +21,7 @@ ZH_SYSTEMS = ("voxcpm_zh", "bm2", "qwen", "breezy")
 # VoxCPM360 用線上 API 合成的版本（prod_api），與使用者實際聽到的一致
 TW_SYSTEMS = ("prod_api", "bm2")
 LONG_SYSTEMS = ("prod_api", "bm2")
-SHUFFLE_SEED = 74
+SHUFFLE_SEED = 74  # 只用來抽題
 
 
 def convert(src: Path, dst: Path) -> None:
@@ -46,7 +46,8 @@ def build(pack_dir: Path, clips: list[dict], header: list[str], row_of) -> list[
     for c in missing:
         print("缺檔，略過：", c["src"], file=sys.stderr)
     clips = [c for c in clips if c["src"].exists()]
-    random.Random(SHUFFLE_SEED).shuffle(clips)
+    # 不可用固定種子：repo 是公開的，種子加上固定的系統順序就能還原每題是誰念的。對照只留在答案檔。
+    random.SystemRandom().shuffle(clips)
     audio = pack_dir / "audio"
     audio.mkdir(parents=True, exist_ok=True)
     key, rows = [], []

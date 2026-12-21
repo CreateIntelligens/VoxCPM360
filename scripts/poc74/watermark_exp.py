@@ -162,8 +162,8 @@ def main():
             "B": {"snr": snr_db(x, yb), "hf": hf_loss_db(x, yb), "peak": float(yb.abs().max())},
         }
         # 串流接縫：接縫前後一階差分，相對原檔增加多少
-        seams = [i for i in range(SR, len(x) - 2, SR)]
-        jump = max(float((yc[i + 1] - yc[i]).abs() - (x[i + 1] - x[i]).abs()) for i in seams) if seams else 0.0
+        seams = range(SR, len(x), SR)  # i 是新區塊的第一點，接縫在 i-1 與 i 之間
+        jump = max(float((yc[i] - yc[i - 1]).abs() - (x[i] - x[i - 1]).abs()) for i in seams) if seams else 0.0
         for tag, y in (("clean", x), ("A", ya), ("B", yb), ("stream", yc)):
             for name, fn in TRANSFORMS.items():
                 prob, acc = detect(det, fn(y))

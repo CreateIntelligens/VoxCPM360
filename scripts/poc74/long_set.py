@@ -63,6 +63,7 @@ def main() -> None:
                 break
         if len(out) >= 24:
             break
+    OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(out, ensure_ascii=False, indent=1))
     for kind in ("long50",):
         sel = [x for x in out if x["kind"] == kind]

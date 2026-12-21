@@ -44,7 +44,12 @@ def sample() -> None:
         if wav.exists():
             rows.append({"set": "cs100（合成中英夾雜）", "audio": str(wav.relative_to(ROOT)), "text": text})
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "set.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
+    target, new = OUT / "set.jsonl", "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows)
+    if not target.exists() or target.read_text() != new:
+        # 轉寫是照順序存的，題組一變舊轉寫就會配錯題
+        for stale in [OUT / "breeze.json", *OUT.glob("tt_*.json")]:
+            stale.unlink(missing_ok=True)
+        target.write_text(new)
     print({s: sum(r["set"] == s for r in rows) for s in {r["set"] for r in rows}})
 
 
