@@ -302,7 +302,7 @@ Taipei-1 無 docker、無 sudo。GB10 與 A4000 **不同網段，兩者無法直
 - `mixed` 因此兩種寫法都有。
 
 **tai8 全量稽核（2026-12-06）**：Breeze 逐句比對全部 305,008 句，train 剔除 3.28%（8,499 句），
-清理後 250,420 句在 `data/tai8_audit/clean_manifests/`。剔除的主體是 drama1 的 10 集**錯位區段**
+清理後 250,420 句。**清理結果放在 NAS 的 tai8 語料本身，與模型無關**：排除清單 `tai8/splits/excluded_2026-12-06.tsv`（utterance_id＋原因）、清理後切分 `splits/{train,test}_clean.txt`、各模型清單 `manifests/voxcpm2_clean/`、`manifests/index_tts_clean/`、逐句標籤 `audit/2026-12-06/`；原檔都未動。剔除的主體是 drama1 的 10 集**錯位區段**
 （ep081、196、241、243、245、246、255、257、258、259），與 2026-09 互相關調查的集數與起點完全一致。
 ⚠️ Breeze 常把台語判成別的語言，「轉不出中文」要再用 R2T2 確認才能剔除（35% 其實是好資料）。
 詳見 `docs/plans/2026-12-06-tai8-audit.md`。

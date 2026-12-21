@@ -211,7 +211,12 @@ def main():
 
     results = {}
     for ckpt in args.ckpt:
-        name = Path(ckpt).name
+        # checkpoint 目錄常是 <run>/best、<run>/step_xxx；只取最後一段時，多個 run 的
+        # best 會互相覆蓋結果（2026-12-07 就因此只留下最後一組）。
+        path = Path(ckpt)
+        name = f"{path.parent.name}/{path.name}"
+        if name in results:
+            raise ValueError(f"重複的 checkpoint：{ckpt}")
         out(f"[{name}]")
         n_tensors = load_lora_into(accelerator.unwrap(model), ckpt, out)
         metrics = evaluate(
