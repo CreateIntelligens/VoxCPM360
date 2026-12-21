@@ -22,7 +22,16 @@ def main() -> None:
     parser.add_argument("--model", default="prod_0820")
     parser.add_argument("--min-gap", type=float, default=0.2)
     parser.add_argument("--dataset-id", type=int, default=1, help="tai8=1、naer=0，同正式模型的 mixed 訓練")
+    parser.add_argument("--host-root", type=Path, default=Path("/home/altos/VoxCPM360"), help="掛進訓練容器的主機目錄")
+    parser.add_argument("--container-root", type=Path, default=Path("/app"), help="該目錄在容器裡的位置")
     args = parser.parse_args()
+
+    def in_container(path: Path) -> str:
+        path, container = path.resolve(), args.container_root
+        if path.is_relative_to(container):
+            return str(path)
+        # 不在掛載目錄下就報錯，不要寫出訓練時讀不到的主機路徑
+        return str(container / path.relative_to(args.host_root.resolve()))
 
     items = {i["utterance_id"]: i for i in map(json.loads, (args.candidates / "eval_set.jsonl").open(encoding="utf-8"))}
     by_uid: dict[str, list[dict]] = defaultdict(list)
@@ -47,7 +56,7 @@ def main() -> None:
                 {
                     "utterance_id": uid,
                     "text": item["plain"],
-                    "audio": str(wav.resolve()).replace("/home/altos/VoxCPM360", "/app"),
+                    "audio": in_container(wav),
                     "ref_audio": item["ref_audio"],
                     "dataset_id": args.dataset_id,
                     "breeze_vs_real": row["breeze_vs_real"],
