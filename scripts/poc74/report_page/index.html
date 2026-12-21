@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#12306b">
+<title>POC-74 藍鵲 v2 對 VoxCPM360</title>
+<meta name="claude:search" content="台語語音合成的比較報告：藍鵲 v2 與 VoxCPM360 誰念得準、誰念錯多、誰快、各有什麼功能。用白話寫給要做決定的人，每個結論旁有播放鍵可以直接比較兩邊與真人錄音。也稱 TTS 評測、語音合成比較、AB 試聽報告。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1424);--ink:light-dark(#141a24,#e8ecf3);--mute:light-dark(#5b6472,#9aa4b4);--line:light-dark(#dfe3ea,#263248);--hero:#12306b;--heroInk:#f3f6fc;--bm:light-dark(#1f56d6,#7ea2ff);--vox:light-dark(#3a3f48,#c9ced8);--hot:#e03a3e;--good:light-dark(#1f56d6,#7ea2ff);--soft:light-dark(#f2f5fb,#131e33)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:1.0625rem/1.65 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(1.75rem,4vw,3.5rem);padding-left:max(5vw,1rem);padding-right:max(5vw,1rem)}
+.wrap{max-width:68.75rem;margin:0 auto}
+h1,h2{font-family:"Inter Tight","Noto Sans TC",sans-serif;line-height:1.15;margin:0 0 .5em}
+h1{font-size:clamp(1.75rem,4.2vw,2.875rem)}h2{font-size:clamp(1.375rem,2.6vw,1.875rem)}
+h1,h2{text-wrap:balance}
+html{scroll-padding-top:4.5rem}
+a,button{touch-action:manipulation}
+button.p:hover{border-color:var(--ink)}
+nav a:hover,.tabs a:hover{text-decoration:underline}
+h3{font-size:1.125rem;margin:1.4em 0 .4em}
+p,li{max-width:70ch}
+header.band{background:var(--hero);color:var(--heroInk)}
+header p{color:#c9d4ec}
+.verdicts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:0.75rem;margin-top:1.375rem}
+.v{background:#0d2554;border-radius:0.625rem;padding:0.875rem 1rem}
+.v small{display:block;color:#aebbd8;font-size:0.875rem}
+.v b{display:block;font-size:1.25rem;margin:0.125rem 0 0.25rem;color:#fff}
+.v span{color:#c9d4ec;font-size:0.9375rem;line-height:1.5}
+.v.bad b{color:#ff8a8c}.v.good b{color:#9fc0ff}.v.unk b{color:#ffd66b}
+nav.scroll{display:flex;gap:0.375rem 1.125rem;white-space:nowrap;padding:0.75rem max(5vw,1rem);border-bottom:1px solid var(--line);font-size:0.9375rem}
+nav a{color:var(--bm);text-decoration:none}
+@media(min-width:56.25em){nav.scroll{position:sticky;top:0;background:var(--bg);z-index:2}}
+section.band:nth-of-type(even){background:var(--soft)}
+.bars{margin:1em 0 1.2em;max-width:47.5rem}
+.brow{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:0.625rem;align-items:center;margin:0.625rem 0}
+.brow .lab{font-size:0.9375rem}
+.brow .lab em{display:block;font-style:normal;color:var(--hot);font-size:0.8125rem}
+.pair{display:grid;gap:0.1875rem}
+.bar{height:1.25rem;border-radius:0.1875rem;display:flex;align-items:center;justify-content:flex-end;padding-right:0.375rem;font-size:0.8125rem;color:#fff;font-variant-numeric:tabular-nums}
+.bar.vx{background:var(--vox)}.bar.bm{background:var(--bm)}
+:root:not([data-theme=light]) .bar.vx{color:light-dark(#fff,#0c1424)}
+.legend{display:flex;flex-wrap:wrap;gap:0.875rem;font-size:0.875rem;color:var(--mute);margin:.4em 0}
+.legend i{display:inline-block;width:0.75rem;height:0.75rem;border-radius:0.125rem;margin-right:0.3125rem;vertical-align:-1px}
+table{border-collapse:collapse;width:100%;font-size:0.9375rem;margin:.6em 0 1em}
+th,td{text-align:start;padding:0.5rem 0.625rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;color:var(--mute);font-size:0.875rem}
+td.n{font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.note{color:var(--mute);font-size:0.9375rem}
+.plays{display:flex;flex-wrap:wrap;gap:0.375rem}
+button.p{font:inherit;font-size:0.875rem;min-height:2.25rem;padding:0.25rem 0.75rem 0.25rem 0.625rem;border-radius:1.125rem;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:0.375rem}
+button.p::before{content:"";width:0;height:0;border-left:0.5625rem solid currentColor;border-top:0.375rem solid transparent;border-bottom:0.375rem solid transparent}
+button.p.on::before{width:0.5625rem;height:0.6875rem;border:0;border-left:0.1875rem solid currentColor;border-right:0.1875rem solid currentColor}
+button.p.vox{color:var(--vox)}button.p.bm{color:var(--bm);border-color:color-mix(in srgb,var(--bm) 40%,var(--line))}
+button.p.on{background:var(--ink);color:var(--bg)}
+button.p:focus-visible{outline:0.1875rem solid var(--hot);outline-offset:0.125rem}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13.75rem),1fr));gap:1rem;margin:1em 0}
+.fig{border-top:0.1875rem solid var(--bm);padding-top:0.5rem}.fig.v2{border-color:var(--vox)}
+.fig b{display:block;font-family:"Inter Tight","Noto Sans TC",sans-serif;font-size:1.875rem;line-height:1.15}
+.fig span{color:var(--mute);font-size:0.9375rem}
+details{border-top:1px solid var(--line);padding-top:0.625rem;margin-top:0.5rem}
+summary{cursor:pointer;font-weight:700;min-height:2.75rem;display:flex;align-items:center}
+details table{font-size:0.875rem}
+@media(max-width:37.5em){table{font-size:0.875rem}.stack thead{display:none}.stack tr{display:grid;padding-block:0.625rem;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:0.1875rem 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.brow{grid-template-columns:6.5em minmax(0,1fr)}}
+
+
+.tabs{display:flex;background:var(--hero);padding:0.625rem max(5vw,1rem) 0}
+.tabs a{color:#c9d4ec;text-decoration:none;padding:0.625rem 1.125rem;border-radius:0.5rem 0.5rem 0 0;font-weight:700;min-height:2.75rem;display:inline-flex;align-items:center}
+.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
+.clips{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,20rem),1fr));gap:0.625rem;margin:0.625rem 0 1.25rem}
+.clip{border:1px solid var(--line);border-radius:0.625rem;padding:0.625rem 0.875rem;display:flex;gap:0.75rem;align-items:flex-start}
+.clip b{font-family:"Inter Tight",sans-serif;color:var(--mute);min-width:2.6em;padding-top:0.375rem}
+.clip p{margin:0.375rem 0 0;font-size:1rem}
+.go{display:inline-flex;align-items:center;min-height:2.75rem;padding:.25rem 1.1rem;border-radius:1.4rem;background:var(--bm);color:#fff;text-decoration:none;font-weight:700}
+.go:hover{filter:brightness(1.1)}
+.go:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<nav class="tabs" aria-label="分頁"><a href="#report" id="tab-report">報告</a><a href="#blind" id="tab-blind">盲聽</a></nav>
+<main id="reportv">
+<header class="band">
+<div class="wrap">
+<h1>藍鵲 v2 念台語跟 VoxCPM360 差不多準，沒有比較好；好不好聽還要請人聽</h1>
+<p>POC-74：比較開源的台語語音合成「藍鵲 v2」和我們現在線上的 VoxCPM360，看藍鵲能不能取代或補足。</p>
+<div class="verdicts" id="verdicts"></div>
+</div>
+</header>
+<nav class="scroll" aria-label="章節">
+<a href="#how">怎麼比的</a><a href="#acc">念得準不準</a><a href="#bad">整句念錯</a><a href="#voice">好不好聽</a><a href="#tailo">指定讀音</a><a href="#speed">語速</a><a href="#perf">產生速度</a><a href="#feat">藍鵲其他功能</a><a href="#next">下一步</a>
+</nav>
+
+<section class="band" id="how"><div class="wrap">
+<h2>怎麼比的：同一批句子、同一個聲音，用語音辨識對答案</h2>
+<ul>
+<li><b>題目</b>：從兩套台語語料挑出 VoxCPM360 訓練時<b>沒看過</b>的句子：朗讀稿（naer）、連續劇對白（tai8）、VoxCPM360 以前容易念錯的難句，以及約 50 字的長句。</li>
+<li><b>聲音</b>：兩邊都模仿產品內建的同一個台語女聲（按下面可以聽）。</li>
+<li><b>VoxCPM360</b> 用的是線上服務的實際輸出，跟使用者聽到的一樣。</li>
+<li><b>怎麼打分數</b>：把合成的語音和真人錄音都丟給語音辨識（Breeze-ASR）聽寫，比對兩邊寫出來的字，看<b>念對了幾成</b>。這只看念得對不對，不看好不好聽。</li>
+<li><b>藍鵲在一件事上吃虧</b>：產品收到的文字是華語（例如「你為什麼不說實話」），連續劇對白和難句也是。藍鵲要先把華語換成台語說法，它內建的對照表只有約 150 個詞，官方說這樣「聽得懂但不道地」；VoxCPM360 在訓練時就學會看華語說台語。</li>
+</ul>
+<div class="plays"><button type="button" class="p" data-a="R_ref" aria-pressed="false">兩邊模仿的參考聲音</button></div>
+</div></section>
+
+<section class="band" id="acc"><div class="wrap">
+<h2>念得準不準：平手，只有長句的後半段藍鵲較差</h2>
+<p>下面是「念對的字」比例。兩邊差個幾個百分點，大多是運氣，重測可能就反過來；只有標紅字的那一項，差距大到可以確定。</p>
+<div class="legend"><span><i style="background:var(--vox)"></i>VoxCPM360</span><span><i style="background:var(--bm)"></i>藍鵲 v2</span></div>
+<div class="bars" id="bars"></div>
+<p class="note">分數到不了 100% 是正常的：就算念得完全正確，語音辨識每次聽寫出來的字也不會跟真人那份一模一樣。所以這些數字只能拿來兩邊互相比。</p>
+<h3>自己聽：每組挑三句——藍鵲差最多的、兩邊差不多的、藍鵲好最多的</h3>
+<p class="note">連續劇對白原本「藍鵲差最多」的那句（美妍 對不起），真人錄音是講華語，不適合拿來比，已拿掉。</p>
+<p class="note">「藍鵲」和 VoxCPM360 模仿同一個參考聲音；「藍鵲不給參考音」是讓藍鵲用它自己的聲音，用來確認我們挑的聲音沒有害到它（結果它自己的聲音反而更差）。</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>句子</th><th>念對的字（VoxCPM360／藍鵲）</th><th>試聽</th></tr></thead>
+<tbody id="ex-t"></tbody></table></div>
+</div></section>
+
+<section class="band" id="bad"><div class="wrap">
+<h2>整句念錯：藍鵲多一點，但還不能確定</h2>
+<p>「整句念錯」指念對的字不到三成，聽的人大概聽不懂在說什麼。三組都是藍鵲多一點，但差距都還在運氣範圍內。原本訂的標準是「藍鵲在難句要比 VoxCPM360 少念錯」，<b>這一條沒有通過</b>。</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>題目</th><th>VoxCPM360</th><th>藍鵲 v2</th></tr></thead>
+<tbody>
+<tr><td>朗讀稿</td><td class="n">每 100 句約 4 句</td><td class="n">約 8 句（接近確定比較多）</td></tr>
+<tr><td>連續劇對白</td><td class="n">約 3 句</td><td class="n">約 5 句</td></tr>
+<tr><td>難句</td><td class="n">約 10 句</td><td class="n">約 13 句</td></tr>
+</tbody></table></div>
+<p>兩邊都沒有發生「停不下來一直念」的狀況。</p>
+</div></section>
+
+<section class="band" id="voice"><div class="wrap">
+<h2>好不好聽：還沒請人聽，目前沒有結論</h2>
+<p>好不好聽、像不像本人、自不自然，只能靠人耳。盲聽題目已經準備好，在上方的「盲聽」分頁（不告訴聽的人是哪個系統念的）：短句 40 段、長句 26 段，需要會說台語的同事，每段至少 2 人評分。</p>
+<p>電腦也打了一個「像不像參考聲音」的分數，藍鵲只略低一點點，看不出人耳聽不聽得出來，所以不拿來下結論。</p>
+</div></section>
+
+<section class="band" id="tailo"><div class="wrap">
+<h2>指定讀音：藍鵲照做，VoxCPM360 會念掉約四分之一</h2>
+<p>當某個詞念錯時，可以用台羅拼音指定它怎麼念，例如「國民」指定念 kok-bîn。指定之後，VoxCPM360 有大約四分之一的情況反而念不出那個詞；藍鵲幾乎都念得出來，這一項藍鵲確定較好。不過念出來的聲調對不對，還要靠人耳確認。</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>句子</th><th>VoxCPM360</th><th>藍鵲 v2</th></tr></thead>
+<tbody id="tl-t"></tbody></table></div>
+</div></section>
+
+<section class="band" id="speed"><div class="wrap">
+<h2>語速：念得一樣準，藍鵲的快慢比較聽話</h2>
+<p>調快到 1.3 倍、1.6 倍，兩邊念得一樣準（調到 1.6 倍時兩邊都會稍微變差）。差別在實際快多少：指定 1.6 倍時，VoxCPM360 實際只快到約 1.4 倍，藍鵲幾乎剛好 1.6 倍。</p>
+<div class="plays" id="sp-p"></div>
+</div></section>
+
+<section class="band" id="perf"><div class="wrap">
+<h2>產生速度：藍鵲快 4 倍，但邊產生邊播會卡</h2>
+<div class="figs">
+<div class="fig"><b>約 1 秒</b><span>藍鵲產生 10 秒的語音</span></div>
+<div class="fig v2"><b>約 4.4 秒</b><span>VoxCPM360 產生 10 秒的語音</span></div>
+<div class="fig v2"><b>0.25 秒</b><span>VoxCPM360 邊產生邊播時，開始出聲的時間</span></div>
+<div class="fig"><b>會卡</b><span>藍鵲邊產生邊播：10 秒的語音要 13～15 秒才產生完，跟不上播放</span></div>
+</div>
+<ul>
+<li>如果是「整段產生完再播」，藍鵲快很多。</li>
+<li>如果是「邊產生邊播」（例如對話機器人一開口就要出聲），藍鵲官方的邊產生邊播功能在我們的機器上跟不上播放速度，會斷斷續續；VoxCPM360 沒有這個問題。</li>
+<li>官方說藍鵲不用顯示卡、只用 CPU 也能跑。在我們這台機器的 CPU 上，產生 10 秒的語音要約 19 秒，比即時慢。</li>
+</ul>
+</div></section>
+
+<section class="band" id="feat"><div class="wrap">
+<h2>藍鵲其他功能：能量的都很準，好不好用要人聽</h2>
+<p>這些是藍鵲官方強調的功能，我們都用台語試過一次。VoxCPM360 沒有這些功能（包括情緒控制），數字則兩邊都能念。</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>功能</th><th>試的句子</th><th>結果</th><th>試聽</th></tr></thead>
+<tbody id="ft-t"></tbody></table></div>
+</div></section>
+
+<section class="band" id="next"><div class="wrap">
+<h2>下一步：都要人聽</h2>
+<h3>1. 盲聽：決定「好不好聽」</h3>
+<p>短句 40 段、長句 26 段，不告訴聽的人是哪個系統念的。需要會說台語的同事，每段至少 2 人。</p>
+<p><a class="go" href="#blind">打開盲聽分頁</a></p>
+<h3>2. 這些量不出來，要人聽</h3>
+<div class="scroll"><table class="stack">
+<thead><tr><th>要聽什麼</th><th>聽的重點</th><th>試聽</th></tr></thead>
+<tbody id="todo-t"></tbody></table></div>
+<details>
+<summary>技術細節（給要查數字的人）</summary>
+<ul>
+<li>對象：VoxCPM360 checkpoint ft-mixed-lr2e5-avgE-e12run-0820，經線上台語 API（nano-vLLM、cfg 2.0、DiT 10 步）；藍鵲 v2 為 OpenFormosa/BlueMagpie-TTS-v2，權重 7b54570、程式 458703a，2026-12-07 發布，Apache 2.0。</li>
+<li>題目：naer test_unseen 40 句 × 2 seed、tai8 test_unseen 120 句 × 2 seed、難句 14 句 × 8 seed、長句 24 段（13 種文字）。已逐檔比對 naer、tai8 訓練清單，沒有重疊；藍鵲訓練資料未公開。naer 與 VoxCPM360 的訓練資料同一類文體。</li>
+<li>評分：Breeze-ASR-26 轉寫，合成與真人原音的字元重疊率；念壞＝重疊率 &lt; 0.3（原計畫另加 R2T2，但該服務 12/16 起停用，統一只看 Breeze）。差值逐句配對，以句子（長句以文字）為單位重抽，95% 信賴區間。音檔統一 16 kHz、音量正規化。</li>
+<li>VoxCPM360 最早一輪以離線方式載入同一份權重合成，與線上版比四組準確度都沒有顯著差。</li>
+</ul>
+<div class="scroll"><table>
+<thead><tr><th>項目</th><th>VoxCPM360</th><th>藍鵲 v2</th><th>藍鵲 − VoxCPM360［95% CI］</th><th>藍鵲不給參考音 − VoxCPM360</th></tr></thead>
+<tbody>
+<tr><td>naer 重疊率</td><td>0.741</td><td>0.724</td><td>−0.016［−0.058, +0.028］</td><td>−0.021［−0.065, +0.024］</td></tr>
+<tr><td>tai8 重疊率</td><td>0.753</td><td>0.721</td><td>−0.032［−0.063, +0.001］</td><td>−0.053［−0.083, −0.023］</td></tr>
+<tr><td>難句重疊率</td><td>0.581</td><td>0.536</td><td>−0.045［−0.111, +0.009］</td><td>−0.076［−0.158, −0.021］</td></tr>
+<tr><td>長句重疊率</td><td>0.624</td><td>0.612</td><td>−0.013［−0.053, +0.035］</td><td>−0.009［−0.063, +0.049］</td></tr>
+<tr><td>長句前半</td><td>0.569</td><td>0.583</td><td>+0.015［−0.043, +0.083］</td><td>+0.035［−0.024, +0.102］</td></tr>
+<tr><td>長句後半</td><td>0.622</td><td>0.575</td><td>−0.046［−0.082, −0.008］</td><td>−0.061［−0.119, −0.004］</td></tr>
+<tr><td>念壞 naer</td><td>3/80</td><td>6/80</td><td>+3.8%［+0.0, +7.5］</td><td>5/80</td></tr>
+<tr><td>念壞 tai8</td><td>6/240</td><td>12/240</td><td>+2.5%［−0.4, +5.4］</td><td>8/240</td></tr>
+<tr><td>念壞 難句</td><td>11/112</td><td>15/112</td><td>+3.6%［−5.4, +13.4］</td><td>18/112</td></tr>
+<tr><td>聲紋相似度（WavLM，長句／naer／tai8／難句）</td><td>0.977／0.955／0.960／0.957</td><td>0.967／0.941／0.946／0.936</td><td>−0.010～−0.021，區間皆不含 0</td><td>—</td></tr>
+<tr><td>指定台羅後指定詞命中（相對真人）</td><td>0.97 → 0.73</td><td>0.98 → 0.99</td><td>換台羅條件下 +0.26［+0.12, +0.40］</td><td>—</td></tr>
+<tr><td>語速 1.3／1.6 倍實際倍率</td><td>1.19／1.43</td><td>1.30／1.59</td><td>重疊率差皆不顯著</td><td>—</td></tr>
+<tr><td>RTF 短句／長句（非串流）</td><td>0.44／0.40</td><td>0.11／0.08</td><td>—</td><td>0.19／0.14</td></tr>
+<tr><td>串流首包；產生時間 ÷ 音檔長度</td><td>0.25 秒；約 0.4</td><td>0.52 秒；1.29～1.54</td><td>—</td><td>—</td></tr>
+<tr><td>CPU（GB10 ARM，12 執行緒）RTF</td><td>未測</td><td>中位數 1.93</td><td>—</td><td>—</td></tr>
+</tbody></table></div>
+<p class="note">數字出處：GB10 上 data/poc74/ 的 tw/summary_api.md、long/summary.md、spk/summary_api.md、features/summary.md、features/perf_*.json；腳本在 VoxCPM360 repo 的 scripts/poc74/。藍鵲官方自述弱點：只輸出 16 kHz、長句韻律較平、陌生聲音念台語較弱、常錯在入聲 -h 和變調。</p>
+</details>
+</div></section>
+</main>
+<main id="blindv" hidden>
+<section class="band"><div class="wrap">
+<h1>盲聽：不告訴你是哪個系統念的</h1>
+<p>每段是 VoxCPM360 或藍鵲 v2 念的台語。同一句會出現兩次（兩個系統各念一次），順序已打亂。兩邊都模仿同一個參考聲音，音檔統一 16 kHz、音量一致，所以單憑音質高低聽不出是誰。</p>
+<p>想幫忙評的話，聽完把覺得自然、不自然或念錯的題號告訴報告負責人就好。答案由負責人保管，請先聽再看「報告」分頁。</p>
+<p class="note">文字稿開頭的「數字」「一，」是原始錄音的段落標題，念出來是正常的。</p>
+<h3>短句（40 段）</h3><div class="clips" id="bl-s"></div>
+<h3>長句（26 段，每段約 15 秒）</h3><div class="clips" id="bl-l"></div>
+</div></section>
+</main>
+
+<script>
+{
+const vd=[["念得準不準","平手","四組題目都差不多",""],["長句後半段","藍鵲較差","約 50 字的長句，後半段藍鵲念對的較少","bad"],["整句念錯","藍鵲稍多","每 100 句多 2～4 句，還不能確定；原訂標準沒過","bad"],["好不好聽","還不知道","要請人盲聽","unk"],["產生速度","藍鵲快 4 倍","但邊產生邊播會卡，VoxCPM360 不會","good"],["指定讀音、停頓、秒數","藍鵲較好","VoxCPM360 沒有這些功能，或做得較差","good"]];
+document.getElementById('verdicts').innerHTML=vd.map(([a,b,c,k])=>`<div class="v ${k}"><small>${a}</small><b>${b}</b><span>${c}</span></div>`).join('');
+
+const bars=[["朗讀稿","",74,72],["連續劇對白","",75,72],["難句","",58,54],["長句（整段）","",62,61],["長句後半段","差距確定",62,58]];
+document.getElementById('bars').innerHTML=bars.map(([n,s,a,b])=>`<div class="brow"><span class="lab">${n}${s?`<em>${s}</em>`:''}</span><div class="pair"><div class="bar vx" style="width:${a}%">${a}%</div><div class="bar bm" style="width:${b}%">${b}%</div></div></div>`).join('');
+
+const btn=(id,label,cls)=>`<button type="button" class="p ${cls||''}" data-a="${id}" aria-pressed="false">${label}</button>`;
+const four=k=>btn(k+'_vox','VoxCPM360','vox')+btn(k+'_bm','藍鵲','bm')+btn(k+'_bmd','藍鵲不給參考音','bm')+btn(k+'_real','真人');
+const ex=[["A2","連續劇","你願意跟我重新交往嗎","6 成／6 成"],["A3","連續劇","人家說年輕不會想 老了就不成樣","3 成／9 成"],
+["B1","朗讀稿","「敢會？阿兄，你哪會按呢想--咧？」","10 成／6 成"],["B2","朗讀稿","增加一寡生活的趣味。","8 成／8 成"],["B3","朗讀稿","煞著佮人公家翁婿。","4 成／9 成"],
+["C1","難句","怎麼可以一起設計春嬌","8 成／5 成"],["C2","難句","好險沒把我的初戀變成噩夢","8 成／8 成"],["C3","難句","捉弄我很好玩嗎","3 成／5 成"],
+["D1","長句","食菜食到肚臍為界。一人傳虛，百人傳實。二八亂穿衣。九月九，風吹滿天吼。十月sio̍h，乞食睏破蓆。","5 成／4 成"],
+["D2","長句","烏龜宰相量，賊仔狀元才。三跤步，一坎店。選舉無師傅，用錢買就有。用伊的塗，糊伊的壁。橫柴夯入灶。","7 成／7 成"],
+["D3","長句","我厝內的電話是khòng二三三六六九空五四今仔日是舊曆正月十五電錢兩個月三百六十箍阿明的護照號碼是八五四一二三六五五（前面另有段落標題「數字」）","4 成／6 成"]];
+document.getElementById('ex-t').innerHTML=ex.map(r=>`<tr><td><span class="note">${r[1]}</span><br>${r[2]}</td><td class="n">${r[3]}</td><td><div class="plays">${four(r[0])}</div></td></tr>`).join('');
+
+const tl=[["E1","國小、國中只是國民的基本教育，（指定「國民」念 kok-bîn）"],["E2","攏毋著，（指定「毋著」念 m̄-tio̍h）"]];
+document.getElementById('tl-t').innerHTML=tl.map(([k,t])=>`<tr><td>${t}</td><td><div class="plays">${btn(k+'_vox_plain','照原文','vox')+btn(k+'_vox_tl','指定讀音','vox')}</div></td><td><div class="plays">${btn(k+'_bm_plain','照原文','bm')+btn(k+'_bm_tl','指定讀音','bm')}</div></td></tr>`).join('');
+
+document.getElementById('sp-p').innerHTML=btn('F1_vox_10','VoxCPM360 原速','vox')+btn('F1_vox_16','VoxCPM360 1.6 倍','vox')+btn('F1_bm_10','藍鵲 原速','bm')+btn('F1_bm_16','藍鵲 1.6 倍','bm');
+
+const ft=[["指定停頓幾秒","我想一下，（停 2 秒）好，就按呢決定。","指定 2 秒，實際 2.05 秒",[["G1_bm_pause","試聽"]]],
+["指定整句幾秒","歡迎收聽今仔日的節目。","指定 3 秒、6 秒，剛好",[["G2_bm_d3","3 秒"],["G2_bm_d6","6 秒"]]],
+["指定某幾個字念慢一點","今仔日「天氣真好」，咱來去行行咧。","整句從 4.8 秒拉長到 5.5 秒",[["G3_bm_none","不指定"],["G3_bm_2s","指定 2 秒"],["G3_bm_x15","放慢 1.5 倍"]]],
+["重音","我無講伊偷提我的「錢」。","句子有變長，聽不聽得出重音要人聽",[["G4_bm_none","無重音"],["G4_bm_e1","重"],["G4_bm_e2","更重"]]],
+["配合字幕時間","第一句在 0～2 秒，第二句在 3～5 秒","第二句在 3.06 秒開始，剛好",[["G5_bm_cue","試聽"]]],
+["地方腔調","阮阿母逐日去菜市仔買雞肉。（臺北腔／臺南腔／鹿港腔）","有沒有照腔調念要人聽",[["G6_bm_tpe","臺北腔"],["G6_bm_tnn","臺南腔"],["G6_bm_lk","鹿港腔"]]],
+["用文字描述聲音","歡迎收聽今仔日的新聞。（描述：音高偏高、咬字清楚、播報式語調）","要人聽",[["H1_bm_desc","試聽"]]],
+["隨機產生新聲音","歡迎收聽今仔日的新聞。","每次一種新聲音",[["H2_bm_v1","聲音 1"],["H2_bm_v2","聲音 2"],["H2_bm_v3","聲音 3"]]],
+["情緒","你哪會到這馬才轉來？我等你規暗暝矣。","要人聽；VoxCPM360 沒有情緒控制功能",[["H3_bm_none","藍鵲 一般"],["H3_bm_happy","藍鵲 愉快"],["H3_bm_angry","藍鵲 生氣"],["H3_bm_sad","藍鵲 悲傷"]]],
+["數字","我的電話是0912345678，今仔日是2025年12月17號，一斤賣350箍，打八折。","要人聽",[["I1_bm_num","藍鵲"],["I1_vox_num","VoxCPM360","vox"]]],
+["華語句子夾一個台語詞","這家店的滷肉飯真的「好食」，下次再來。","要人聽；VoxCPM360 沒有這個功能",[["J1_bm_mix","試聽"]]]];
+document.getElementById('ft-t').innerHTML=ft.map(([n,t,r,a])=>`<tr><td>${n}</td><td>${t}</td><td>${r}</td><td><div class="plays">${a.map(([id,l,c])=>btn(id,l,c||'bm')).join('')}</div></td></tr>`).join('');
+
+const BL=[["s01", "原來經理是欲共阮隨人的作品擲出去路--呢，"], ["s02", "咱愛有這款的決心佮覺悟才會用--得。"], ["s03", "他老公卻從大哥變弟弟"], ["s04", "彼个時代，"], ["s05", "為什麼還故意拿那把槍"], ["s06", "你只會白白死去"], ["s07", "你們全部的人都不救他"], ["s08", "食飽，行出庄頭揣著阮的車，"], ["s09", "好險沒把我的初戀變成噩夢"], ["s10", "自按呢改去讀大學夜間部，"], ["s11", "但是講遮个語言的在地人，"], ["s12", "我共一个賣早頓的阿姊講「𠢕早」，"], ["s13", "你不要想太多"], ["s14", "他老公卻從大哥變弟弟"], ["s15", "就是不能跟我們家的人借"], ["s16", "咱做伙來講、做伙拍拚，"], ["s17", "台灣漫感IX：國際飛行機場"], ["s18", "檢察官對你提起"], ["s19", "台灣漫感IX：國際飛行機場"], ["s20", "你不要想太多"], ["s21", "捉弄我很好玩嗎"], ["s22", "我們向ELVA 要那一條假的給他"], ["s23", "閣生做媠媠啊，"], ["s24", "咱做伙來講、做伙拍拚，"], ["s25", "捉弄我很好玩嗎"], ["s26", "但是講遮个語言的在地人，"], ["s27", "原來經理是欲共阮隨人的作品擲出去路--呢，"], ["s28", "我們向ELVA 要那一條假的給他"], ["s29", "好險沒把我的初戀變成噩夢"], ["s30", "食飽，行出庄頭揣著阮的車，"], ["s31", "我共一个賣早頓的阿姊講「𠢕早」，"], ["s32", "你只會白白死去"], ["s33", "咱愛有這款的決心佮覺悟才會用--得。"], ["s34", "閣生做媠媠啊，"], ["s35", "彼个時代，"], ["s36", "檢察官對你提起"], ["s37", "為什麼還故意拿那把槍"], ["s38", "自按呢改去讀大學夜間部，"], ["s39", "你們全部的人都不救他"], ["s40", "就是不能跟我們家的人借"], ["l01", "數字我的手機仔是khòng九六khòng七五三八四今仔日是一百khòng八年七月初九學校的地址是：台南市東區大學路一號"], ["l02", "數字流汗較贏流鼻。佈田佈無tsua̍h，挾肉夾相拖。豬岫毋值著狗岫隱。毋捌剃頭，拄著鬍鬚--的。"], ["l03", "喙未擘開、嚨喉滴仔就看現現。輸人毋輸陣，輸了歹看面。賊仔較猛人。綴人收，綴人食。三碗飯，兩碗菜湯。"], ["l04", "一，數字有查某囝賊，無外家虎。一代表，兩代表，三代無了了。一代親，兩代表，三代毋捌了了。查埔大甲二十五，查某大甲大肚。"], ["l05", "數字我的手機仔是khòng九六khòng七五三八四今仔日是一百khòng八年七月初九學校的地址是：台南市東區大學路一號"], ["l06", "數字山中有直樹，世上無直人。暗暗仔摸，生查埔。閹豬--的當做掠龍--的。茶著第二泡，查某著半老老。"], ["l07", "烏龜宰相量，賊仔狀元才。三跤步，一坎店。選舉無師傅，用錢買就有。用伊的塗，糊伊的壁。橫柴夯入灶。"], ["l08", "食菜食到肚臍為界。一人傳虛，百人傳實。二八亂穿衣。九月九，風吹滿天吼。十月sio̍h，乞食睏破蓆。"], ["l09", "喙未擘開、嚨喉滴仔就看現現。輸人毋輸陣，輸了歹看面。賊仔較猛人。綴人收，綴人食。三碗飯，兩碗菜湯。"], ["l10", "數字我的手機仔是khòng九六khòng七五七三八四今仔日是一百khòng八年七月初九學校地址是：台南市東區大學路一號"], ["l11", "一，數字食無偌濟潲，糊甲規喙鬚無名無姓問鋤頭柄買賣算分，相請無論時到時擔當，無米才來煮番薯湯"], ["l12", "數字我厝內的電話是khòng二三三六六九khòng五四今仔日是舊曆正月十五電錢兩個月三百六十箍"], ["l13", "數字紲落來看新竹縣明仔載四號的天氣溫度十三至十五度，落雨機率七十pha來賓七百八十號請來四號櫃台辦理"], ["l14", "數字我厝內的電話是khòng二三三六六九空五四今仔日是舊曆正月十五電錢兩個月三百六十箍阿明的護照號碼是八五四一二三六五五"], ["l15", "一，數字食無偌濟潲，糊甲規喙鬚無名無姓問鋤頭柄買賣算分，相請無論時到時擔當，無米才來煮番薯湯"], ["l16", "一，數字有查某囝賊，無外家虎。一代表，兩代表，三代無了了。一代親，兩代表，三代毋捌了了。查埔大甲二十五，查某大甲大肚。"], ["l17", "數字流汗較贏流鼻。佈田佈無tsua̍h，挾肉夾相拖。豬岫毋值著狗岫隱。毋捌剃頭，拄著鬍鬚--的。"], ["l18", "一，數字紲落來看新竹縣明仔載四號的天氣溫度十三至十五度，落雨機率七十葩來賓七百八十號請來四號櫃台辦理"], ["l19", "數字我厝內的電話是khòng二三三六六九空五四今仔日是舊曆正月十五電錢兩個月三百六十箍阿明的護照號碼是八五四一二三六五五"], ["l20", "數字我厝內的電話是khòng二三三六六九khòng五四今仔日是舊曆正月十五電錢兩個月三百六十箍"], ["l21", "數字紲落來看新竹縣明仔載四號的天氣溫度十三至十五度，落雨機率七十pha來賓七百八十號請來四號櫃台辦理"], ["l22", "烏龜宰相量，賊仔狀元才。三跤步，一坎店。選舉無師傅，用錢買就有。用伊的塗，糊伊的壁。橫柴夯入灶。"], ["l23", "一，數字紲落來看新竹縣明仔載四號的天氣溫度十三至十五度，落雨機率七十葩來賓七百八十號請來四號櫃台辦理"], ["l24", "數字我的手機仔是khòng九六khòng七五七三八四今仔日是一百khòng八年七月初九學校地址是：台南市東區大學路一號"], ["l25", "食菜食到肚臍為界。一人傳虛，百人傳實。二八亂穿衣。九月九，風吹滿天吼。十月sio̍h，乞食睏破蓆。"], ["l26", "數字山中有直樹，世上無直人。暗暗仔摸，生查埔。閹豬--的當做掠龍--的。茶著第二泡，查某著半老老。"]];
+const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const clip=([id,t])=>`<div class="clip"><b>${id}</b><div><div class="plays">${btn('blind/'+id,'播放')}</div><p>${esc(t)}</p></div></div>`;
+document.getElementById('bl-s').innerHTML=BL.filter(x=>x[0][0]==='s').map(clip).join('');
+document.getElementById('bl-l').innerHTML=BL.filter(x=>x[0][0]==='l').map(clip).join('');
+const show=()=>{const bl=location.hash==='#blind';document.getElementById('blindv').hidden=!bl;document.getElementById('reportv').hidden=bl;const on=document.getElementById(bl?'tab-blind':'tab-report'),off=document.getElementById(bl?'tab-report':'tab-blind');on.setAttribute('aria-current','page');off.removeAttribute('aria-current');if(bl)scrollTo(0,0)};
+addEventListener('hashchange',show);show();
+
+const todo=[["指定讀音","「國民」有沒有念成 kok-bîn、「毋著」有沒有念成 m̄-tio̍h，聲調對不對",[["E1_vox_tl","VoxCPM360 國民","vox"],["E1_bm_tl","藍鵲 國民"],["E2_vox_tl","VoxCPM360 毋著","vox"],["E2_bm_tl","藍鵲 毋著"]]],
+["重音","「錢」有沒有被強調",[["G4_bm_none","無重音"],["G4_bm_e1","重"],["G4_bm_e2","更重"]]],
+["地方腔調","三種腔調聽起來有沒有不同（例如「雞」「日」的念法）",[["G6_bm_tpe","臺北腔"],["G6_bm_tnn","臺南腔"],["G6_bm_lk","鹿港腔"]]],
+["情緒","藍鵲聽得出愉快、生氣、悲傷嗎",[["H3_bm_none","藍鵲 一般"],["H3_bm_happy","藍鵲 愉快"],["H3_bm_angry","藍鵲 生氣"],["H3_bm_sad","藍鵲 悲傷"]]],
+["數字","電話、日期、價錢、打八折有沒有念對",[["I1_vox_num","VoxCPM360","vox"],["I1_bm_num","藍鵲"]]]];
+document.getElementById('todo-t').innerHTML=todo.map(([n,w,a])=>`<tr><td>${n}</td><td>${w}</td><td><div class="plays">${a.map(([id,l,c])=>btn(id,l,c||'bm')).join('')}</div></td></tr>`).join('');
+
+const au=new Audio();let cur=null;
+const stop=()=>{if(cur){cur.classList.remove('on');cur.setAttribute('aria-pressed','false')}cur=null};
+au.addEventListener('ended',stop);
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button.p');if(!b)return;
+  if(cur===b){au.pause();stop();return}
+  stop();au.src='audio/'+b.dataset.a+'.mp3';
+  au.play().then(()=>{cur=b;b.classList.add('on');b.setAttribute('aria-pressed','true')}).catch(()=>{});
+});
+}
+</script>
+</body>
+</html>
