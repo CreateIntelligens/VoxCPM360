@@ -73,7 +73,7 @@ def main() -> None:
     half = len(wave) // 2
     ceiling = float(embed(wave[:half]) @ embed(wave[half:]))
     cache_path = OUT / "emb.pt"
-    cache = torch.load(cache_path) if cache_path.exists() else {}
+    cache = torch.load(cache_path, weights_only=True) if cache_path.exists() else {}
     lines = ["# 聲紋相似度（WavLM-base-plus-sv，參考聲音＝內建台語女聲 cosy-young-female-01）", "",
              f"對照值：同一段參考音（11.8 秒）前後半各約 5.9 秒互比 {ceiling:.3f}，只是同一位說話者的對照值，不是上限（音檔越長嵌入越穩，數字越高）。數字越高越像參考聲音。", "",
              "| 題組 | 系統 | 筆數 | 與參考音相似度［95% CI］ | 標準差 |", "|---|---|---:|---|---:|"]
