@@ -87,8 +87,13 @@ COPY wheels/ /tmp/wheels/
 ARG TORCH_ARCH_LIST="8.6;9.0;12.0"
 # MAX_JOBS caps parallel nvcc jobs so flash-attention compilation does not
 # exhaust RAM. Empty (default) = auto-detect at build time: one job per 6GB
-# of available RAM, capped at core count. Override: --build-arg MAX_JOBS=N.
+# of available RAM after leaving 24GB for running services, capped at core
+# count. Override: --build-arg MAX_JOBS=N.
 ARG MAX_JOBS=""
+# 找不到預編 wheel 時預設直接失敗。以前會靜默退回原始碼編譯，2026-12-22 在
+# GB10 上把可用記憶體壓到 7 GiB（CPU／GPU 共用記憶體，擠爆會整台失聯）。
+# 真的要編譯才設 true，並先確認記憶體夠。
+ARG FLASH_ATTN_BUILD_FROM_SOURCE=false
 # 慢速線路（如 ARM 機到 pytorch CDN 僅 ~0.4MB/s）下載大 wheel 會觸發
 # uv 預設逾時，可用 --build-arg UV_HTTP_TIMEOUT=900 放寬。
 ARG UV_HTTP_TIMEOUT=300
@@ -107,8 +112,20 @@ ENV UV_HTTP_TIMEOUT="${UV_HTTP_TIMEOUT}" \
     FLASH_ATTENTION_FORCE_BUILD=TRUE \
     NVCC_THREADS=1
 
+# 先確認 wheel 再下載 torch：缺檔時幾秒內就失敗，不必先等好幾 GB。
 RUN . /opt/venv/bin/activate && \
-    jobs="${MAX_JOBS:-$(awk '/MemAvailable/{print int($2/1024/1024/6)}' /proc/meminfo)}" && \
+    PYTAG="$(python3 -c 'import sys; print(f"cp{sys.version_info[0]}{sys.version_info[1]}")')" && \
+    WHEEL_NAME="flash_attn-${FLASH_ATTN_VERSION}-${PYTAG}-${PYTAG}-linux_$(uname -m).whl" && \
+    if ! ls "/tmp/wheels/${WHEEL_NAME}" >/dev/null 2>&1; then \
+        echo "flash-attn: fetching prebuilt ${WHEEL_NAME} from GH Release" && \
+        { curl -fsSL --retry 3 -o "/tmp/wheels/${WHEEL_NAME}" \
+            "https://github.com/CreateIntelligens/VoxCPM360/releases/download/flash-attn-wheels-${TORCH_CUDA_VARIANT}/${WHEEL_NAME}" \
+            || { rm -f "/tmp/wheels/${WHEEL_NAME}"; \
+                 [ "${FLASH_ATTN_BUILD_FROM_SOURCE}" = "true" ] \
+                 || { echo "flash-attn: ${WHEEL_NAME} is not in wheels/ and could not be downloaded from the GH Release; see wheels/README.md. To compile it here (~1h, heavy on RAM) pass --build-arg FLASH_ATTN_BUILD_FROM_SOURCE=true"; exit 1; }; \
+                 echo "flash-attn: wheel not found, compiling from source"; }; }; \
+    fi && \
+    jobs="${MAX_JOBS:-$(awk '/MemAvailable/{print int(($2/1024/1024-24)/6)}' /proc/meminfo)}" && \
     cores="$(nproc)" && \
     { [ -n "$jobs" ] && [ "$jobs" -ge 1 ]; } || jobs=1 && \
     [ "$jobs" -le "$cores" ] || jobs="$cores" && \
@@ -116,15 +133,6 @@ RUN . /opt/venv/bin/activate && \
     echo "flash-attn build: MAX_JOBS=$MAX_JOBS (cores=$cores)" && \
     uv pip install --no-cache-dir "torch==${TORCH_VERSION}" "torchaudio==${TORCHAUDIO_VERSION}" --index-url "https://download.pytorch.org/whl/${TORCH_CUDA_VARIANT}" --find-links /tmp/wheels && \
     uv pip install --no-cache-dir wheel packaging psutil ninja && \
-    PYTAG="$(python3 -c 'import sys; print(f"cp{sys.version_info[0]}{sys.version_info[1]}")')" && \
-    WHEEL_NAME="flash_attn-${FLASH_ATTN_VERSION}-${PYTAG}-${PYTAG}-linux_$(uname -m).whl" && \
-    if ! ls "/tmp/wheels/${WHEEL_NAME}" >/dev/null 2>&1; then \
-        echo "flash-attn: fetching prebuilt ${WHEEL_NAME} from GH Release" && \
-        { curl -fsSL --retry 3 -o "/tmp/wheels/${WHEEL_NAME}" \
-            "https://github.com/CreateIntelligens/VoxCPM360/releases/download/flash-attn-wheels-${TORCH_CUDA_VARIANT}/${WHEEL_NAME}" \
-            || { echo "flash-attn: wheel download failed, falling back to a ~1h source build"; \
-                 rm -f "/tmp/wheels/${WHEEL_NAME}"; }; }; \
-    fi && \
     if ls "/tmp/wheels/${WHEEL_NAME}" >/dev/null 2>&1; then \
         echo "flash-attn: installing prebuilt wheel ${WHEEL_NAME}, skipping compilation" && \
         uv pip install --no-cache-dir "/tmp/wheels/${WHEEL_NAME}"; \
