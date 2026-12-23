@@ -40,6 +40,21 @@ server {
         error_page 502 = @voxcpm_unavailable;
     }
 
+    # 藍鵲 v2 試用（compose 的 bluemagpie profile）。用變數，沒啟動時只有這條路徑回 503。
+    location /bluemagpie/ {
+        set $bluemagpie_upstream bluemagpie:8000;
+        proxy_pass http://$bluemagpie_upstream;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_read_timeout 300s;
+        error_page 502 = @bluemagpie_unavailable;
+    }
+
+    location @bluemagpie_unavailable {
+        default_type application/json;
+        return 503 '{"detail":"藍鵲 v2 試用服務目前沒有啟動"}';
+    }
+
     location @voxcpm_bad_lang {
         default_type application/json;
         return 400 '{"detail":"lang 只接受 tw 或 zh"}';
