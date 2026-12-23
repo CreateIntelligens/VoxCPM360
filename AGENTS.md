@@ -492,8 +492,8 @@ ffmpeg `atempo` 加速參考音（`gateway/reference_speed.py`），不再後製
 
 **台語文字前處理（2026-12-03）**：只有台語服務套用（`gateway/text_preprocess.py`），
 歷史紀錄保留原文。依序：
-1. `{詞}` 查 `gateway/data/tailo_lexicon.tsv`（CosyVoice `/api/tailo` 快照，59,774 條）轉調號台羅；
-   `{詞|台羅}` 直接用給的讀音（詞典有錯讀：有→iú、安心→an）。查不到就拿掉括號照念。
+1. `{詞}` 查 `gateway/data/tailo_lexicon.tsv`（CosyVoice `/api/tailo` 快照，59,774 條，2026-12-23 依 naer 官方台羅與教育部辭典修正 54 條）轉調號台羅；
+   `{詞|台羅}` 直接用給的讀音（詞典一個詞只收一種說法，如 安心→an；不合用時就自己指定）。查不到就拿掉括號照念。
    **只轉標記的那段**：整句自動斷詞會切錯（「家長會使」→「家長會」＋「使」）。
 2. `gateway/data/pronunciations.json` 裡實聽確認念錯的詞（哺乳室／飼奶室 → tshī-ling-sik）不必標記就換。
 3. 電話號碼轉逐字國字分段（零九一二，三四五，六七八）；其他數字模型念台語，不動。
