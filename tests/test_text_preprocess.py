@@ -46,9 +46,19 @@ def test_markup_looks_up_lexicon_and_pads_spaces():
 
 
 def test_markup_explicit_reading_overrides_lexicon():
-    text, _ = tp.apply_markup("{有|u7}，請到{哺乳室|tshī-ling-sik}。")
-    # 詞典把「有」讀成 iu2，明確給的讀音要蓋過它。
-    assert text == "ū，請到 tshī-ling-sik。"
+    # 詞典的「安心」是 an1，明確給的讀音要蓋過它。
+    assert tp.lookup_reading("安心") == "an"
+    text, _ = tp.apply_markup("{安心|an1-sim1}，請到{哺乳室|tshī-ling-sik}。")
+    assert text == "an-sim，請到 tshī-ling-sik。"
+
+
+@pytest.mark.parametrize(
+    ("word", "reading"),
+    [("有", "ū"), ("人", "lâng"), ("講", "kóng"), ("就", "tiō"), ("無仝", "bô-kâng")],
+)
+def test_lexicon_uses_the_common_reading(word, reading):
+    text, unresolved = tp.apply_markup(f"{{{word}}}")
+    assert (text, unresolved) == (reading, [])
 
 
 def test_markup_accepts_fullwidth_brackets_and_bar():

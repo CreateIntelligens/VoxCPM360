@@ -282,7 +282,7 @@ and generation history keep the text as sent.
 | Input | Sent to the model | Why |
 |---|---|---|
 | `{哺乳室}` | Tâi-lô with tone marks from the bundled lexicon (`gateway/data/tailo_lexicon.tsv`, a snapshot of CosyVoice `/api/tailo`) | Tone-marked Tâi-lô inside Han text is read correctly. Only marked spans are converted; automatic segmentation splits words wrongly. An unknown word drops its braces and stays as written. |
-| `{哺乳室\|tshī-ling-sik}` (or numeric `tshi7-ling5-sik4`) | the given reading, with tone marks | Overrides lexicon mistakes (it reads 有 as `iú`, 安心 as `an`). Full-width `｛｜｝` also work. |
+| `{哺乳室\|tshī-ling-sik}` (or numeric `tshi7-ling5-sik4`) | the given reading, with tone marks | Overrides the lexicon, which keeps one reading per word (安心 is `an`). Full-width `｛｜｝` also work. |
 | words in `gateway/data/pronunciations.json` (e.g. 哺乳室, 飼奶室) | their confirmed reading, without markup | Words verified by listening to be misread. |
 | phone numbers (`0912345678`, `0912-345-678`, `(02)2345-6789`) | digit-by-digit Han numerals in groups: 零九一二，三四五，六七八 | Otherwise read as a large number, or digits get dropped or repeated. Other numbers are left alone; the model reads them in Taiwanese. |
 | numeric-tone Tâi-lô (`the3-hui7`) | tone marks (`thè-huī`) | Numeric tones get read out as numbers. Codes such as `A4` and `mp3` are untouched. |

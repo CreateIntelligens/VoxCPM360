@@ -1,5 +1,6 @@
 # 華語詞	台語讀音（數字調台羅）。CosyVoice /api/tailo 快照，2026-12-03 擷取，59,774 條純漢字詞。
-# 讀音是「華語詞對到的台語說法」且有錯讀（有→iu2、安心→an1），呼叫端可用 {詞|台羅} 覆寫。
+# 讀音是「華語詞對到的台語說法」，一個詞只收一種（如 安心→an1），呼叫端可用 {詞|台羅} 覆寫。
+# 2026-12-23 修正 57 條（有 iu2→u7、人 jin5→lang5 等）：依 naer 官方台羅、iTaigi、台華線頂挑選並比對教育部辭典，未經母語者實聽。
 㔂	lan5
 㔂甘蔗	lan5 kam1-tsia3
 㤉	ge5
@@ -2218,7 +2219,7 @@
 些微	bi5-bi5-a2
 些許	sio2-khua2
 些須	tam7-poh8-a2
-亞	su1-siann5
+亞	a1
 亞太	A1-thai3
 亞成雞	ke1-thun5-a2
 亞成鳥	tsiau2-thun5-a2
@@ -2378,7 +2379,7 @@
 亮葉雞血藤	lau7-lang5-kin1
 亮起	kng1-khi2-lai5
 亮麗	hiann2-bak8
-人	jin5
+人	lang5
 人丁	jin5-ting1
 人丁少	thau5-tshui3-tsio2
 人世	jin5-se3
@@ -2556,7 +2557,7 @@
 仍	uan1-na2
 仍然	guan5-tsai7
 仍舊	tsiau3-guan5
-仔	toh4-a2
+仔	a2
 仔細	tsim1-tsiok4
 仔細想來	siunn7-tsin1
 仕	su7
@@ -5052,7 +5053,7 @@
 全面	tsuan5-bin7
 全額	tsuan5-giah8
 全體	tsuan5-the2
-兩	liong2
+兩	nng7
 兩三下子	nng7-poo7-puann3
 兩三輾手	nng7-sann1-lian3-tshiu2
 兩三輾轉	nng7-sann1-lian3-tng2
@@ -6519,7 +6520,7 @@
 剋扣	khik4-liam2
 剋星	khik4-tshenn1
 剋父母	khik4-pe7-bo2
-前	tsian5
+前	tsing5
 前世	ting2-si3-lang5
 前世人	tsing5-si3-lang5
 前世冤	tsing5-si3-uan1
@@ -6725,7 +6726,7 @@
 割金	kuah4-kim1
 割除	kuah4-ti5
 割香	kuah4-hiunn1
-創	tshong1
+創	tshong3
 創下	tshong3-ha7
 創作	tshong3-tsok4
 創傷	tshong3-siong1
@@ -7299,7 +7300,7 @@
 匏瓜	pu5-a2
 匏花	kui2-a2-hue1
 匕首	hoo7-sin1-to1
-化	hua1
+化	hua3
 化募	te5-ian5
 化合物	hua3-hap8-but8
 化名	hua3-mia5
@@ -8148,7 +8149,7 @@
 叉腿	khui1-kha1-tshe1
 叉開	khui1-tshe1
 叉魚	tshah4-hi5
-及	khip8
+及	kip8
 及早	liang7-tsa2
 及時	hah8-si5
 及時雨	kip8-si5-u2
@@ -12563,7 +12564,7 @@
 大事騷擾	tshiau1-lang5-ke5
 大二	tai7-ji7
 大亨	tua7-tan5
-大人	tai7-jin5
+大人	tua7-lang5
 大人大種	tua7-lang5-tua7-tsing2
 大人物	tai7-jin5-but8
 大仙	tua7-sian1
@@ -12602,7 +12603,7 @@
 大前天	loh8-tsoh8-jit8
 大前年	ku7-tsun5-ni5
 大割	tua7-kuah4
-大力	tai7-lik8
+大力	tua7-lat8
 大功告成	tai7-kong1-ko3-sing5
 大動脈	tua7-tong7-meh8
 大勢	tai7-si3
@@ -15279,7 +15280,7 @@
 富麗	hu3-le5
 富麗堂皇	hiann2-tiunn5
 寐	bai2
-寒	han5
+寒	kuann5
 寒人	kuann5--lang5
 寒假	han5-ka2
 寒冬	han5-tong1
@@ -16153,7 +16154,7 @@
 尪姨	ang1-i5
 尪婆	ang1-po5
 尪架桌	ang1-ke3-toh4
-就	tsiu7
+就	tio7
 就任	tsiu7-jim7
 就位	tse7-ui7
 就便	tsiu7-pian7
@@ -16165,10 +16166,10 @@
 就寢	tsiu7-tshim2
 就對	toh8-tioh8
 就手	sua3-tshiu2
-就是	tsiu7-si7
+就是	tio7-si7
 就業	tsiah8-thau5-loo7
 就此	tsiu7-tshu2
-就算	tsiu7-sng3
+就算	tio7-sng3
 就範	tsiu7-huan7
 就緒	tsiu7-si3
 就職	tsiu7-tsit4
@@ -16383,7 +16384,7 @@
 屠夫	too5-hu1
 屠宰	too5-tsainn2
 屠宰場	tsau3
-屠殺	too2-sat4
+屠殺	too5-sat4
 屠殺場	too2-sat4-tiunn5
 屠牛場	gu5-tsau3
 屢	lu2
@@ -16730,7 +16731,7 @@
 工人	kang1-lang5
 工仔	kang1-a2
 工作	tso3-sit4
-工作坊	kang1-tsok4-hng1
+工作坊	kang1-tsok4-hong1
 工作場所	khang1-khue3-tiunn5
 工作天	kang1
 工作室	kang1-tsok4-sik4
@@ -17567,7 +17568,7 @@
 府城	Hu2-siann5
 府第	hu2-te7
 府綢	suann1-tang1-tiu5
-度	thoo7
+度	too7
 度世	too7-se3
 度命	too7-senn1-too7-si2
 度外	too7-gua7
@@ -18123,7 +18124,7 @@
 彰化市	Tsiong1-hua3-tshi7
 彰化縣	Tsiong1-hua3-kuan7
 彰顯	tsiong1-hian2
-影	ing2
+影	iann2
 影像	ing2-siong7
 影劇	iann2-kiok8
 影劇圈	iann2-kiok8-khuan5
@@ -19693,7 +19694,7 @@
 慈禧太后	Tsu5-hi2-thai3-hoo7
 態	thai3
 態勢	si3-bin7
-態度	thai3-too7
+態度	thai7-too7
 態度強硬	kik4-nge7
 慌	hong1
 慌亂	tsau1-luan7
@@ -20539,7 +20540,7 @@
 手骨	tshiu2-kut4
 手鬆	hian3-tshiu2
 手鼓	tshiu2-koo2
-才	tsai5
+才	tsiah4
 才具	tsai5-khu7
 才子	tsai5-tsu2
 才學	lai7-tsai5
@@ -21102,7 +21103,7 @@
 抑低	ah4-ke7
 抑制	ah4-khut4
 抑或	ah4-si7
-抑是	ah4-si7
+抑是	iah8-si7
 抑鬱	ut4-tsut4
 抑鬱寡歡	sim1-bun7
 抒情詩	su1-tsing5-si1
@@ -21855,7 +21856,7 @@
 拚汗	piann3-kuann7
 拚生理	piann3-sing1-li2
 拚老命	tshut4-sin1-mia7
-拚血	piann3-hiat4
+拚血	piann3-hueh4
 拚輸贏	piann3-su1-iann5
 拚重汗	piann3-tang7-kuann7
 拚頭殼	piann3-thau5-khak4
@@ -23964,7 +23965,7 @@
 攄塗機	lu1-thoo5-ki1
 攄頭毛	lu1-thau5-mng5
 攆走	hoo3-tsau2
-攏	lang2
+攏	long2
 攏住	khoo1--tiau5
 攏岸	ua2-huann7
 攏是	long2 si7
@@ -24225,7 +24226,7 @@
 攻擊	kong1-kik4
 攻讀	kong1-thok8
 攻錯	kong1-tsho3
-放	hong3
+放	pang3
 放下	pang3-he7
 放下去	pang1--loh8-khi3
 放下工作	pang3-kang1
@@ -26357,7 +26358,7 @@
 月食	gueh8-sit4
 月餅	gueh8-piann2
 月黑天	gueh8-am3-me5
-有	iu2
+有	u7
 有一个款	u7 tsit8 e5 khuan2
 有一得一	sit8-tu2-sit8
 有一無兩	u7-tsit8-bo5-nng7
@@ -26386,7 +26387,7 @@
 有勇氣	kann2
 有口皆悲	kinn3-lang5-hiam5
 有史以來	iu2-su2 i2-lai5
-有名	iu2-mia5
+有名	u7-mia5
 有名無實	khang1-khak4-mia5
 有喜	u7-sin1
 有坐徛	u7-tse7-khia7
@@ -26527,7 +26528,7 @@
 有較	u7-khah4
 有較縒	u7-khah4-tsuah8
 有辦法	u7 pan7-huat4
-有通	u7-thong1
+有通	u7-thang1
 有道	iu2-to7
 有達	tit8-thau3
 有重	u7-tang7
@@ -28600,7 +28601,7 @@
 欽佩	khim1-pue7
 欽慕	khim1-boo7
 欽賜	khim1-su3
-款	khuann2
+款	khuan2
 款勸	khuan2-khng3
 款子	tsinn5-hang7
 款式	hue1-khuan2
@@ -28726,7 +28727,7 @@
 止癢	suah4-tsiunn7
 止血	tsi2-hueh4
 止飢	tsi2-ki1
-正	tsiann1
+正	tsiann3
 正中	tsiann3-tiong1-ng1
 正中午	tsiann3-tiong1-tau3
 正中央	tiong1-tiong1
@@ -32532,7 +32533,7 @@
 濕電池	tian7-ti5
 濛	bong5
 濛濛	bong5-bong5
-濟	tse3
+濟	tse7
 濟世	tse3-se3
 濟事	tso3-tai7
 濟公	Tse3-kong1
@@ -33108,7 +33109,7 @@
 無事無白	bo5-su7-bo5-peh8
 無事生非	khi2-khang1-sun2
 無人緣	bo5-lang5-ian5
-無仝	bo5 kang7
+無仝	bo5-kang5
 無代無誌	bo5-tai7-bo5-tsi3
 無依無倚	bo5-i1-bo5-ua2
 無依無靠	bo5-i1-ua2
@@ -33345,7 +33346,7 @@
 無輸雙	bo5-su1-siang1
 無辜	bu5-koo1
 無辦法	bo5 pan7-huat4
-無通	bo5-thong1
+無通	bo5-thang1
 無遺	bo5-i5
 無邊	bu5-pian1
 無邊無際	bo5-ti2-tsi2
@@ -34183,7 +34184,7 @@
 牧牛	khuann3-gu5
 牧羊	khuann3-iunn5
 牧草	bok8-tshau2
-物	mih4
+物	mih8
 物事	tai7-tsi3
 物仔	mih4-a2
 物件	mih8-kiann7
@@ -34867,7 +34868,7 @@
 班長	pan1-thau5
 班馬	pan1-be2
 珮	pue3
-現	hian3
+現	hian7
 現下	tsit4-tsam7
 現世	hian7-si3
 現世報	hian7-se3-po3
@@ -35085,7 +35086,7 @@
 瓊麻	khing5-mua5
 瓏	long1
 瓔珞	tsu1-a2-tui7
-瓜	kua1
+瓜	kue1
 瓜仔	kue1-a2
 瓜仔哖	kue1-a2-ni5
 瓜分	hun1-kuah4
@@ -35687,7 +35688,7 @@
 畫圖	ue7-too5
 畫報	ue7-po3
 畫大餅	iong7-tshui3-an7
-畫妝	ue7-tsong1
+畫妝	ue7-tsng1
 畫室	ue7-sik4
 畫家	ue7-ka1
 畫尪仔	ue7-ang1-a2
@@ -36338,7 +36339,7 @@
 發票	huat4-phio3
 發福	huat4-hok4
 發稿	huat4-ko2
-發穎	huat4-inn2
+發穎	puh4-inn2
 發端	khi2-thau5
 發笑	khi2-ai3-tshio3
 發粉	huat4-hun2
@@ -36677,7 +36678,7 @@
 皇蛾	gu5-iah8
 皈依	jip8-kau3
 皓	ho7
-皮	phi5
+皮	phue5
 皮下脂肪	bah4-nng5
 皮件	phue5-kiann7
 皮偶	phue5-kau5
@@ -39239,7 +39240,7 @@
 空難	khong1-lan7
 空頭	khang1-thau5
 空頭支票	pat8-a2-phio3
-穿	tshng1
+穿	tshing7
 穿上	tshing7--khi2-lai5
 穿堂	tshuan1-tng5
 穿孔	phah4-khang1
@@ -41316,7 +41317,7 @@
 維也納	Ui5-ia7-lap8
 維他命	bi5-ta2-min2
 維修	i5-siu1
-維持	i5-tshi5
+維持	ui5-tshi5
 維新	i5-sin1
 維生素	i5-sing1-soo3
 維繫	i5-he7
@@ -41326,7 +41327,7 @@
 綱目	kang1-bok8
 綱要	kang1-iau3
 綱領	kong1-ling2
-網	bang1
+網	bang7
 網仔	bang7-a2
 網仔門	bang7-a2-mng5
 網兜	bang7-a2-te7
@@ -42283,7 +42284,7 @@
 耀	iau7
 耀武揚威	ing1-ui1-pong7-pong7
 耀眼	tshi3-bak8
-老	lau2
+老	lau7
 老一套	lau2-tho3-thau5
 老一輩	lau7-tsit8-pue3
 老丈	lau7-a1-peh4
@@ -42903,7 +42904,7 @@
 聽話兒	tan2-he5-ue7
 聽說	thiann1-kong2
 聽課	thiann1-kho3
-聽講	thiann1-kang2
+聽講	thiann1-kong2
 聽講道	thiann1-to7-li2
 聽證會	thiann1-tsing3-hue7
 聽起來	thiann1--khi2-lai5
@@ -44572,7 +44573,7 @@
 芮	Jue7
 芯	sim1
 芯子	sim1
-花	hua1
+花	hue1
 花上	khai1
 花不棱登	hue1-pa1-li2-niau1
 花不溜丟	hue1-li1-lo1
@@ -44804,7 +44805,7 @@
 苟	koo2
 苟延殘喘	khan1-senn3-mia7
 苟活	bong2-uah8
-若	li2-na2-tse7
+若	na7
 若何	tsainn2-a2-iunn7
 若像	na2-tshiunn7
 若干	gua7
@@ -45337,7 +45338,7 @@
 菩提子	bu5-huan7-tsi2
 菩提樹	phoo5-the5-tshiu7
 菩薩	phoo5-sat4
-華	hua1
+華	hua5
 華中	Hua5-tiong1
 華僑	huan1-kheh4
 華北	Hua5-pak4
@@ -47081,7 +47082,7 @@
 表露	piau2-loo7
 表面	bin7-ting2
 表面功夫	bin7-tsing5-khia7
-衫	sam1
+衫	sann1
 衫仔弓	sann1-a2-king1
 衫仔架	sann1-a2-ke3
 衫仔櫥	sann1-a2-tu5
@@ -48028,7 +48029,7 @@
 訓話	hun3-ue7
 訓誡	hun3-kai3
 訕	phainn2-si3
-訕削	suan7-siah4
+訕削	suan1-siah4
 訕潲	suan7-siau5
 訕笑	gioh8-siah4
 託	iang1
@@ -48602,7 +48603,7 @@
 談論	tam5-lun7
 談起	tam5-khi2
 談鋒	ue7-hing3
-請	tshing2
+請	tshiann2
 請人客	tshiann2-lang5-kheh4
 請佮辭	tshiann2-kah4-si5
 請來	tshiann2-lai5
@@ -48732,7 +48733,7 @@
 謙虛	khiam1-hi1
 謙遜	khiam1-se3
 謙順	khiam3-sun7
-講	kang2
+講	kong2
 講不來	kong2-be7-lai5
 講不停	gian3-kong2
 講不完	kong2-be7-liau2
@@ -50099,7 +50100,7 @@
 起來	khi2-lai5
 起價	khi2-ke3
 起先	tshoo1-tshoo1
-起凊瘼	khi2-tshin3-mooh8
+起凊瘼	khi2-tshin3-mooh4
 起初	tsai7-pun2
 起勁	hing3
 起動	khi2-tong7
@@ -52291,7 +52292,7 @@
 遍地錦	phian3-te7-gim2
 遍身	pian3-sin1
 遍體鱗傷	phian3-the2-lin5-siong1
-過	ko3
+過	kue3
 過一會兒	khah4-thing5
 過上旬	kue3-tshue1
 過不去	be7-kue3-i3
@@ -52403,7 +52404,7 @@
 遏止	tsoo2-tsi2
 遏泔	at4-am2
 遏阻	at4-tsoo2
-遐	hia5
+遐	hia1
 遐爾	hiah4-ni7
 遐爾仔	hiah4-ni7-a2
 遐的	hia1--e5
@@ -54320,7 +54321,7 @@
 鑿目	tshak8-bak8
 鑿空	tshak8-khang1
 鑿鑿	tshak8-tshak8
-長	tshiang5
+長	tng5
 長䘼	tng5-ng2
 長上	si7-tua7
 長下巴	hoo3-tau2-bin7
@@ -54827,7 +54828,7 @@
 閘車	tsah8 tshia1
 閘門	tsah8-mng5
 閘風	tsah8 hong1
-閣	kok4
+閣	koh4
 閣下	koh4-ha7
 閣再	koh4-tsai3
 閣員	koh4-uan5
@@ -56822,7 +56823,7 @@
 頡	khiat4
 頡頏	pinn1-puih8
 頦	hai5
-頭	tsiah4
+頭	thau5
 頭一回	thau5 tsit8 hue5
 頭七	thau5-tshit4
 頭上	thau5-khak4-ting2
@@ -58748,7 +58749,7 @@
 鴉片	oo1-hun1
 鴉片仙	a1-phian3-sian1
 鴉雀無聲	tsing7-tsiauh4-tsiauh4
-鴒	ling7
+鴒	ling5
 鴕	to5
 鴕背	un2-ku1
 鴕鳥	te5-tsiau2
