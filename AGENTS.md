@@ -518,6 +518,12 @@ ffmpeg `atempo` 加速參考音（`gateway/reference_speed.py`），不再後製
 ⚠️ 兩個容器各有一把 GPU gate，同時有台語與華語請求時會一起上 GPU、互相拖慢；
 每個容器的 watchdog 都要 24 GiB 可用記憶體，兩個都開時記憶體較緊。
 
+**藍鵲 v2 試用（2026-12-23）**：`POST /bluemagpie/synthesize`（表單 `text`、`lang`、`voice`、`description`、
+`speed`、`seed`，可另傳 `reference_audio` 檔案；直接回 16 kHz WAV），參數頁在 `/bluemagpie/docs`。程式是 `scripts/poc74/bm2_server.py`，
+compose 的 `bluemagpie` profile，預設不啟動：`docker compose --profile bluemagpie up -d --no-deps bluemagpie`。
+需要 GB10 上 `data/poc74/` 的程式、權重與 venv，別台跑不起來。與正式 TTS 共用 GPU，約占 5.5 GB；
+容器名 `poc74_` 開頭，記憶體不足時守門程式會先停它。沒啟動時只有這條路徑回 503。
+
 VoxCPM2 的 nano-vLLM 原本只設固定 `max_generate_length=2000`，missed EOS 時實測會
 占 GPU 9~11 分鐘；現已比照上游 runtime，把實際上限設為
 `min(VOXCPM_MAX_GENERATE_LENGTH, 文字長度 × VOXCPM_MAX_AUDIO_TEXT_RATIO + 10)`，

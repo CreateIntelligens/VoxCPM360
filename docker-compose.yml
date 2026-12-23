@@ -166,6 +166,41 @@ services:
               device_ids:
                 - ${GPU_DEVICE_ID:-nvidia.com/gpu=all}
 
+  # 藍鵲 v2 試用（POC-74），走 nginx 的 /bluemagpie/。預設不啟動：
+  #   docker compose --profile bluemagpie up -d --no-deps bluemagpie
+  # 需要 data/poc74/ 的程式、權重與 venv。容器名用 poc74_ 開頭並貼 memguard 標籤，
+  # 記憶體不足時會先停它，不影響正式服務。
+  bluemagpie:
+    <<: *memory-guardrails
+    image: voxcpm360-app
+    profiles: [bluemagpie]
+    container_name: poc74_bluemagpie
+    restart: unless-stopped
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    init: true
+    working_dir: /app
+    command: /app/data/poc74/venvs/bm2/bin/python scripts/poc74/bm2_server.py
+    labels:
+      acg.memguard: "true"
+      acg.memguard.min-gib: "26"
+    environment:
+      - AF_FRONTEND_PYTHON=/app/data/poc74/tools/pynini-env/bin/python
+      - PKUSEG_HOME=/app/data/poc74/tools/pkuseg
+      - HF_HUB_OFFLINE=1
+      - TRANSFORMERS_OFFLINE=1
+      - TOKENIZERS_PARALLELISM=false
+    volumes:
+      - hf_cache:/home/voxcpm/.cache/huggingface
+      - .:/app
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: ${GPU_DRIVER:-cdi}
+              capabilities: [gpu]
+              device_ids:
+                - ${GPU_DEVICE_ID:-nvidia.com/gpu=all}
+
   web:
     build:
       context: .
