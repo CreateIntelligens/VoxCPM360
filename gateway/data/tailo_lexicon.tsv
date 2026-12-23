@@ -1,6 +1,6 @@
 # 華語詞	台語讀音（數字調台羅）。CosyVoice /api/tailo 快照，2026-12-03 擷取，59,774 條純漢字詞。
 # 讀音是「華語詞對到的台語說法」，一個詞只收一種（如 安心→an1），呼叫端可用 {詞|台羅} 覆寫。
-# 2026-12-23 修正 54 條（有 iu2→u7、人 jin5→lang5 等）：依 naer 官方台羅、iTaigi、台華線頂挑選並比對教育部辭典，未經母語者實聽。
+# 2026-12-23 修正 57 條（有 iu2→u7、人 jin5→lang5 等）：依 naer 官方台羅、iTaigi、台華線頂挑選並比對教育部辭典，未經母語者實聽。
 㔂	lan5
 㔂甘蔗	lan5 kam1-tsia3
 㤉	ge5
@@ -16166,7 +16166,7 @@
 就寢	tsiu7-tshim2
 就對	toh8-tioh8
 就手	sua3-tshiu2
-就是	tsiu7-si7
+就是	tio7-si7
 就業	tsiah8-thau5-loo7
 就此	tsiu7-tshu2
 就算	tio7-sng3
@@ -26528,7 +26528,7 @@
 有較	u7-khah4
 有較縒	u7-khah4-tsuah8
 有辦法	u7 pan7-huat4
-有通	u7-thong1
+有通	u7-thang1
 有道	iu2-to7
 有達	tit8-thau3
 有重	u7-tang7
@@ -33346,7 +33346,7 @@
 無輸雙	bo5-su1-siang1
 無辜	bu5-koo1
 無辦法	bo5 pan7-huat4
-無通	bo5-thong1
+無通	bo5-thang1
 無遺	bo5-i5
 無邊	bu5-pian1
 無邊無際	bo5-ti2-tsi2
