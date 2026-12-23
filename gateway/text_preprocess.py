@@ -168,24 +168,31 @@ def lookup_reading(word: str) -> str | None:
     return numeric_to_diacritic(reading) if reading else None
 
 
-def _pad(text: str, start: int, end: int, replacement: str) -> str:
-    """台羅夾在漢字或英數字中間時前後補空格，貼著標點或空白就不補。"""
-    before = text[start - 1] if start > 0 else ""
-    after = text[end] if end < len(text) else ""
-    prefix = " " if before and before.isalnum() else ""
-    suffix = " " if after and after.isalnum() else ""
-    return f"{prefix}{replacement}{suffix}"
-
-
 def _replace_spans(text: str, spans: list[tuple[int, int, str, bool]]) -> str:
-    out = []
+    """依序換掉 spans；標了 pad 的是台羅，跟漢字、英數字或另一段台羅相鄰時補空格。
+
+    貼著標點或空白就不補。
+    """
+    pieces: list[tuple[str, bool]] = []
     cursor = 0
     for start, end, replacement, pad in spans:
-        out.append(text[cursor:start])
-        out.append(_pad(text, start, end, replacement) if pad else replacement)
+        pieces += [(text[cursor:start], False), (replacement, pad)]
         cursor = end
-    out.append(text[cursor:])
-    return "".join(out)
+    pieces.append((text[cursor:], False))
+
+    out = ""
+    after_tailo = False
+    for piece, is_tailo in pieces:
+        if not piece:
+            continue
+        # 台羅結尾可能是組合符號（m̄），isalnum 會是 False，所以台羅那側不看字元。
+        left = after_tailo or out[-1:].isalnum()
+        right = is_tailo or piece[0].isalnum()
+        if (after_tailo or is_tailo) and out and left and right:
+            out += " "
+        out += piece
+        after_tailo = is_tailo
+    return out
 
 
 def apply_markup(text: str) -> tuple[str, list[str]]:

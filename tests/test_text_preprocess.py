@@ -66,6 +66,22 @@ def test_markup_accepts_fullwidth_brackets_and_bar():
     assert text == "tshī-lîng-sik"
 
 
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("{人}{就是}", "lâng tiō-sī"),
+        ("{毋|m7}{有}", "m̄ ū"),
+        ("{人}{不存在的詞}", "lâng 不存在的詞"),
+        ("{不存在的詞}{人}", "不存在的詞 lâng"),
+        ("{人}，{就是}", "lâng，tiō-sī"),
+        ("{人} {就是}", "lâng tiō-sī"),
+        ("看{人}的", "看 lâng 的"),
+    ],
+)
+def test_markup_spacing(text, expected):
+    assert tp.apply_markup(text)[0] == expected
+
+
 def test_unknown_markup_keeps_hanzi_and_reports_it():
     text, unresolved = tp.apply_markup("請到{不存在的詞}等候")
     assert text == "請到不存在的詞等候"
