@@ -22,7 +22,7 @@ Release 上有對應檔案時 build 會自動下載，不需要在本目錄放�
 | 平台 | cp311 | 說明 |
 |---|---|---|
 | `linux_aarch64`（GB10） | 有 | 只含 sm_120，torch 2.13.0 |
-| `linux_x86_64`（A4000） | **沒有** | 只有舊的 cp310。x86 第一次建置要用下面「產生新的 wheel」的指令編一顆（要加 `FLASH_ATTN_BUILD_FROM_SOURCE=true`），上傳後就能直接下載 |
+| `linux_x86_64`（A4000） | 有 | 含 sm_86／sm_90／sm_120，torch 2.13.0；只在 sm_86 實機跑過 |
 
 ## 產生新的 wheel
 
