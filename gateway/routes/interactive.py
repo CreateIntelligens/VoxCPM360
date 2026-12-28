@@ -44,6 +44,7 @@ from gateway.history import _delete_generation_history, _load_generation_history
 from gateway.castvoice import _CASTVOICE_BATCH_DIR, _CASTVOICE_BATCH_MAX_ITEMS, _CASTVOICE_DEFINITIONS, _CASTVOICE_DEFINITIONS_BY_ID, _CASTVOICE_MODEL_VERSION, _TTS_API_KEY
 from gateway.log_safe import log_value
 from gateway.safe_path import child_path
+from gateway import taigi_convert as taigi_lookup
 from gateway.service_lang import check_body_lang
 from gateway.constants import BASE_MODEL_PREFIX, LORA_MODEL_PREFIX, PUBLIC_BASE_MODEL_ID
 from gateway.constants import QUEUE_POLICIES, QUEUE_POLICY_REJECT, QUEUE_POLICY_WAIT
@@ -218,6 +219,7 @@ def register_interactive_routes(app, gateway, history_lock):
         speed: float,
         seed: int | None,
         reference_audio: UploadFile | None,
+        taigi_convert: bool = False,
         streaming: bool = False,
     ) -> _PreparedSynthesisRequest:
         text = text.strip()
@@ -238,6 +240,8 @@ def register_interactive_routes(app, gateway, history_lock):
                 status_code=422,
                 detail="串流端點目前僅支援 voxcpm2 引擎",
             )
+
+        taigi = await taigi_lookup.apply(text, taigi_convert)
 
         temp_path: str | None = None
         active_reference: str | None = None
@@ -307,6 +311,7 @@ def register_interactive_routes(app, gateway, history_lock):
                 active_reference=active_reference,
                 reference_label=reference_label,
                 temp_path=temp_path,
+                taigi=taigi,
             )
         except BaseException:
             _remove_temp_file(temp_path)
@@ -335,6 +340,7 @@ def register_interactive_routes(app, gateway, history_lock):
         return {
             "id": history_id,
             "text": prepared.text,
+            **prepared.taigi.record_fields(),
             "engine_id": prepared.engine_id,
             "engine_label": selected_engine.get("label", prepared.engine_id),
             "model_id": prepared.model_id,
@@ -380,6 +386,8 @@ def register_interactive_routes(app, gateway, history_lock):
         queue: str = Form(QUEUE_POLICY_WAIT),
         # 選語言要放網址 ?lang=；這裡只檢查跟本服務一致，見 service_lang。
         lang: str = Form(""),
+        # 合成前把華語詞換成台語漢字，只在台語服務有效；見 gateway.taigi_convert。
+        taigi_convert: bool = Form(False),
         reference_audio: UploadFile | None = File(None),
     ) -> Response:
         check_body_lang(lang)
@@ -411,6 +419,7 @@ def register_interactive_routes(app, gateway, history_lock):
             speed=speed,
             seed=seed,
             reference_audio=reference_audio,
+            taigi_convert=taigi_convert,
         )
         try:
             if prepared.engine_id == "voxcpm2" and queue_policy == QUEUE_POLICY_REJECT:
@@ -419,7 +428,7 @@ def register_interactive_routes(app, gateway, history_lock):
                 wav, extra_headers = await gateway.synthesize_native(
                     request_id=request_id,
                     model_id=prepared.model_id,
-                    text=prepared.text,
+                    text=prepared.taigi.model_text,
                     control_instruction=prepared.control_instruction,
                     reference_path=prepared.active_reference,
                     prompt_text=prepared.prompt_text,
@@ -438,7 +447,7 @@ def register_interactive_routes(app, gateway, history_lock):
                 wav, extra_headers = await gateway.synthesize_native_coalesced(
                     request_id=request_id,
                     model_id=prepared.model_id,
-                    text=prepared.text,
+                    text=prepared.taigi.model_text,
                     control_instruction=prepared.control_instruction,
                     reference_path=prepared.active_reference,
                     prompt_text=prepared.prompt_text,
@@ -453,7 +462,7 @@ def register_interactive_routes(app, gateway, history_lock):
                 wav, extra_headers = await gateway.synthesize_barbet(
                     request_id=request_id,
                     model_id=prepared.model_id,
-                    text=prepared.text,
+                    text=prepared.taigi.model_text,
                     reference_path=prepared.active_reference,
                     prompt_text=prepared.prompt_text,
                     speaker_id=prepared.speaker_id,
@@ -469,6 +478,7 @@ def register_interactive_routes(app, gateway, history_lock):
                 "X-Model-Engine": prepared.engine_id,
                 "X-Model-Version": prepared.model_id,
                 "X-Request-ID": request_id,
+                **prepared.taigi.headers(),
                 **extra_headers,
             }
             headers["X-Inference-Timesteps-Effective"] = str(
@@ -510,6 +520,8 @@ def register_interactive_routes(app, gateway, history_lock):
         queue: str = Form(QUEUE_POLICY_WAIT),
         # 選語言要放網址 ?lang=；這裡只檢查跟本服務一致，見 service_lang。
         lang: str = Form(""),
+        # 合成前把華語詞換成台語漢字，只在台語服務有效；見 gateway.taigi_convert。
+        taigi_convert: bool = Form(False),
         reference_audio: UploadFile | None = File(None),
     ) -> Response:
         check_body_lang(lang)
@@ -548,13 +560,14 @@ def register_interactive_routes(app, gateway, history_lock):
             speed=speed,
             seed=seed,
             reference_audio=reference_audio,
+            taigi_convert=taigi_convert,
             streaming=True,
         )
         try:
             stream = await gateway.synthesize_native_stream(
                 request_id=request_id,
                 model_id=prepared.model_id,
-                text=prepared.text,
+                text=prepared.taigi.model_text,
                 control_instruction=prepared.control_instruction,
                 reference_path=prepared.active_reference,
                 prompt_text=prepared.prompt_text,
@@ -644,6 +657,7 @@ def register_interactive_routes(app, gateway, history_lock):
             "X-Sample-Rate": str(output_rate),
             "X-Inference-Timesteps-Effective": str(prepared.inference_timesteps),
             "X-Engine-Concurrency": str(stream.session_concurrency),
+            **prepared.taigi.headers(),
         }
         return _ManagedStreamingResponse(
             body(),

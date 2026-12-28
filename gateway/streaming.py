@@ -41,6 +41,9 @@ logger = logging.getLogger(__name__)
 
 from gateway.constants import BASE_MODEL_PREFIX, LORA_MODEL_PREFIX, PUBLIC_BASE_MODEL_ID
 
+from gateway.taigi_convert import TaigiResult
+
+
 @dataclass(frozen=True)
 class _StreamingReady:
     sample_rate: int
@@ -63,6 +66,8 @@ class _PreparedSynthesisRequest:
     active_reference: str | None
     reference_label: str
     temp_path: str | None
+    # text 是使用者輸入（給歷史紀錄）；實際送進模型的在 taigi.model_text。
+    taigi: TaigiResult
 
 
 _STREAMING_END = object()

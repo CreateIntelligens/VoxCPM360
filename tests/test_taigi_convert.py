@@ -1,0 +1,233 @@
+import json
+import shutil
+import subprocess
+from pathlib import Path
+from urllib.parse import unquote
+
+import pytest
+from fastapi.testclient import TestClient
+
+import api
+import gateway.history
+from gateway import taigi_convert as taigi
+from gateway.text_preprocess import load_pronunciations, preprocess_taiwanese
+from test_api_gateway import FakeBarbetRuntime, FakeDemo, wait_for_batch
+
+VOICE = "voxcpm2-cosy-young-female-01"
+FAKE_WORDS = {"我們": "阮", "謝謝": "多謝", "他": "伊"}
+
+
+def fake_convert(text):
+    for word, taigi_word in FAKE_WORDS.items():
+        text = text.replace(word, taigi_word)
+    return text, []
+
+
+@pytest.fixture(autouse=True)
+def fresh_loader(monkeypatch):
+    monkeypatch.delenv("VOXCPM_ZH2TW_TABLE", raising=False)
+    monkeypatch.setattr(taigi, "_loaded", {})
+
+
+@pytest.fixture
+def installed(monkeypatch):
+    """假裝這台裝了對照表；真的表授權未定，不能放進 repo。"""
+    monkeypatch.setattr(taigi, "_converter", lambda: (fake_convert, None))
+
+
+def make_client(monkeypatch, tmp_path):
+    monkeypatch.setenv("VOXCPM_PRELOAD", "false")
+    monkeypatch.setattr(api, "_HISTORY_DIR", tmp_path / "history")
+    monkeypatch.setattr(gateway.history, "_HISTORY_DIR", tmp_path / "history")
+    demo = FakeDemo()
+    app = api.create_app(demo, barbet_runtime=FakeBarbetRuntime())
+    with TestClient(app) as test_client:
+        test_client.demo = demo
+        yield test_client
+
+
+@pytest.fixture
+def client(monkeypatch, tmp_path):
+    yield from make_client(monkeypatch, tmp_path)
+
+
+def spoken(client):
+    return client.demo.calls[-1]["text"] if "text" in client.demo.calls[-1] else (
+        client.demo.calls[-1]["text_input"]
+    )
+
+
+def interactive(client, text, **extra):
+    return client.post(
+        "/api/v1/synthesize",
+        data={"engine_id": "voxcpm2", "text": text, "queue": "reject", **extra},
+    )
+
+
+TEXTS = ["我們謝謝他", "{我們}謝謝他", "電話 0912345678", "the3-hui7 我們", "哺乳室在哪裡"]
+
+
+@pytest.mark.parametrize("text", TEXTS)
+def test_off_by_default_sends_the_same_text_as_before(client, installed, text):
+    for extra in ({}, {"taigi_convert": "false"}):
+        response = interactive(client, text, **extra)
+        assert response.status_code == 200
+        assert spoken(client) == preprocess_taiwanese(text)[0]
+        assert "x-taigi-text" not in response.headers
+    record = client.get("/api/v1/history?limit=1").json()["items"][0]
+    assert "taigi_text" not in record
+
+
+def test_off_never_touches_the_converter(client, monkeypatch):
+    def fail(*_args):
+        raise AssertionError("沒打開時不該轉換")
+
+    monkeypatch.setattr(taigi, "_apply", fail)
+    assert interactive(client, "我們").status_code == 200
+    body = {"text": "我們", "voice_id": VOICE}
+    assert client.post("/api/v1/tts/synthesize", json=body).status_code == 200
+
+
+def test_on_converts_and_reports_what_was_spoken(client, installed):
+    response = interactive(client, "我們謝謝他", taigi_convert="true")
+    assert response.status_code == 200
+    assert spoken(client) == "阮多謝伊"
+    assert response.headers["x-taigi-convert"] == "applied"
+    assert unquote(response.headers["x-taigi-text"]) == "阮多謝伊"
+    record = client.get("/api/v1/history?limit=1").json()["items"][0]
+    assert record["text"] == "我們謝謝他"
+    assert (record["taigi_convert"], record["taigi_text"]) == ("applied", "阮多謝伊")
+
+
+def test_markup_and_pronunciation_entries_are_not_converted():
+    seen = []
+
+    def record(text):
+        seen.append(text)
+        return fake_convert(text)
+
+    word = next(iter(load_pronunciations()))
+    text = f"我們{{我們}}他{{謝謝|to-siā}}{word}謝謝"
+    expected = f"阮{{我們}}伊{{謝謝|to-siā}}{word}多謝"
+    assert taigi._convert_text(text, record) == expected
+    assert seen == ["我們", "他", "", "謝謝"]
+
+
+def broken_table(kind, tmp_path):
+    if kind == "unset":
+        return ""
+    table = tmp_path / "stat.json"
+    if kind == "not_json":
+        table.write_text("{壞掉", encoding="utf-8")
+    if kind == "wrong_shape":
+        table.write_text("[]", encoding="utf-8")
+    return str(table)
+
+
+@pytest.mark.parametrize("kind", ["unset", "missing", "not_json", "wrong_shape"])
+def test_without_a_usable_table_everything_still_works(
+    kind, monkeypatch, tmp_path, caplog
+):
+    monkeypatch.setenv("VOXCPM_ZH2TW_TABLE", broken_table(kind, tmp_path))
+    caplog.set_level("INFO")
+    for client in make_client(monkeypatch, tmp_path):
+        assert "華語轉台文查表未啟用：" in caplog.text
+        for text in TEXTS:
+            for extra in ({}, {"taigi_convert": "true"}):
+                response = interactive(client, text, **extra)
+                assert response.status_code == 200
+                assert spoken(client) == preprocess_taiwanese(text)[0]
+                assert "x-taigi-text" not in response.headers
+        assert response.headers["x-taigi-convert"] == "unavailable"
+        record = client.get("/api/v1/history?limit=1").json()["items"][0]
+        assert record["taigi_convert"] == "unavailable"
+
+        body = {"text": "我們", "voice_id": VOICE, "taigi_convert": True}
+        single = client.post("/api/v1/tts/synthesize", json=body)
+        assert single.status_code == 200
+        assert single.headers["x-taigi-convert"] == "unavailable"
+        batch = client.post("/api/v1/tts/synthesize/batch", json={"items": [body]})
+        [item] = wait_for_batch(client, batch.json()["batch_id"])["items"]
+        assert (item["status"], item["taigi_convert"]) == ("done", "unavailable")
+        assert spoken(client) == "我們"
+
+        [engine, *_] = client.get("/api/v1/catalog").json()["engines"]
+        assert engine["capabilities"]["taigi_convert"] is False
+        assert engine["capabilities"]["taigi_convert_unavailable_reason"]
+
+
+def test_a_crash_while_converting_falls_back_to_the_original(client, monkeypatch):
+    def crash(_text):
+        raise KeyError("壞掉的項目")
+
+    monkeypatch.setattr(taigi, "_converter", lambda: (crash, None))
+    response = interactive(client, "我們", taigi_convert="true")
+    assert response.status_code == 200
+    assert spoken(client) == "我們"
+    assert response.headers["x-taigi-convert"] == "unavailable"
+
+
+def test_chinese_service_never_converts(client, installed, monkeypatch):
+    monkeypatch.setenv("VOXCPM_LANG", "zh")
+    response = interactive(client, "我們謝謝他", taigi_convert="true")
+    assert response.status_code == 200
+    assert spoken(client) == "我們謝謝他"
+    assert response.headers["x-taigi-convert"] == "unavailable"
+
+
+def test_castvoice_single_and_batch(client, installed):
+    body = {"text": "我們謝謝他", "voice_id": VOICE, "taigi_convert": True}
+    response = client.post("/api/v1/tts/synthesize", json=body)
+    assert response.status_code == 200
+    assert spoken(client) == "阮多謝伊"
+    assert unquote(response.headers["x-taigi-text"]) == "阮多謝伊"
+
+    items = [body, {"text": "我們", "voice_id": VOICE}]
+    submitted = client.post("/api/v1/tts/synthesize/batch", json={"items": items})
+    status = wait_for_batch(client, submitted.json()["batch_id"])
+    assert status["items"][0]["taigi_text"] == "阮多謝伊"
+    assert status["items"][0]["taigi_convert"] == "applied"
+    assert set(status["items"][1]) == {"index", "status", "audio_url"}
+
+
+def test_long_text_header_is_truncated_and_marked():
+    def text_headers(spoken_text):
+        return taigi.TaigiResult("", taigi.APPLIED, spoken_text).headers()
+
+    headers = text_headers("阮" * 500)
+    assert len(headers["X-Taigi-Text"]) < 2000
+    assert headers["X-Taigi-Text-Truncated"] == "true"
+    assert taigi.TaigiResult("原文").headers() == {}
+    # 第 150 個字元是 m̄ 的 m：整個音節留到下一段，不送出半個
+    tail = text_headers("阮" * 149 + "m\u0304是")["X-Taigi-Text"]
+    assert unquote(tail) == "阮" * 149
+
+
+def test_catalog_advertises_it_when_usable(client, installed):
+    capabilities = client.get("/api/v1/catalog").json()["engines"][0]["capabilities"]
+    assert capabilities["taigi_convert"] is True
+    assert capabilities["taigi_convert_unavailable_reason"] is None
+
+
+def test_real_converter_with_a_small_table(monkeypatch, tmp_path):
+    pytest.importorskip("jieba")
+    table = tmp_path / "stat.json"
+    payload = {"cnt": {}, "naer": {}, "tai": {"鄰居": {"厝邊": 9}}, "ctx": {"鄰居": {}}}
+    table.write_text(json.dumps(payload), encoding="utf-8")
+    monkeypatch.setenv("VOXCPM_ZH2TW_TABLE", str(table))
+    result = taigi._apply("鄰居說{鄰居}Hello")
+    assert (result.model_text, result.status) == ("厝邊說{鄰居}Hello", "applied")
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="需要 git")
+@pytest.mark.parametrize(
+    "path", ["data/zh2tw/stat.json", "gateway/zh2tw/stat.json", "zh2tw_v5/stat.json"]
+)
+def test_the_table_can_never_be_staged(path):
+    root = Path(__file__).resolve().parents[1]
+    result = subprocess.run(
+        ["git", "check-ignore", "-q", "--no-index", path], cwd=root
+    )
+    if result.returncode == 128:
+        pytest.skip("容器裡讀不到這個 worktree 的 git 資料")
+    assert result.returncode == 0

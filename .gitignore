@@ -47,6 +47,10 @@ frontend/vite.config.d.ts
 # Runtime audio, metadata, history, and CastVoice batch outputs.
 /data/
 
+# 華語轉台文對照表：授權未定，放在哪個目錄都不可進版控。
+**/zh2tw/**/*.json
+**/zh2tw*/stat.json
+
 # Optional local scratch copy; the runtime and training path do not depend on it.
 /vendor/
 

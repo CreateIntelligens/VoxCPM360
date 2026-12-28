@@ -4,11 +4,14 @@ import type {
   ModelRegistry,
   SynthesisRequest,
   SynthesisResult,
+  TaigiConvertStatus,
 } from "./types";
 
 interface GenerationHistoryRecord {
   id: string;
   text: string;
+  taigi_text?: string;
+  taigi_convert?: TaigiConvertStatus;
   engine_id: string;
   engine_label: string;
   model_id: string;
@@ -100,6 +103,8 @@ export async function fetchGenerationHistory(limit = 5): Promise<HistoryItem[]> 
   return payload.items.map((item) => ({
     id: item.id,
     text: item.text,
+    taigiText: item.taigi_text,
+    taigiStatus: item.taigi_convert,
     engineId: item.engine_id,
     engineLabel: item.engine_label,
     modelId: item.model_id,
@@ -136,6 +141,9 @@ function synthesisBody(request: SynthesisRequest): FormData {
   body.set("speed", String(request.speed));
   body.set("normalize", String(request.normalize));
   body.set("denoise", String(request.denoise));
+  if (request.taigiConvert) {
+    body.set("taigi_convert", "true");
+  }
   if (request.seed !== undefined) {
     body.set("seed", String(request.seed));
   }
@@ -143,6 +151,16 @@ function synthesisBody(request: SynthesisRequest): FormData {
     body.set("reference_audio", request.referenceAudio);
   }
   return body;
+}
+
+// 後端用 percent-encoding 放中文；標頭有長度上限，太長時結尾補省略號。
+function taigiTextFrom(response: Response): string | undefined {
+  const encoded = response.headers.get("X-Taigi-Text");
+  if (!encoded) {
+    return undefined;
+  }
+  const truncated = response.headers.has("X-Taigi-Text-Truncated");
+  return `${decodeURIComponent(encoded)}${truncated ? "…" : ""}`;
 }
 
 function synthesisResult(
@@ -159,6 +177,10 @@ function synthesisResult(
     seed: response.headers.has("X-Random-Seed")
       ? Number(response.headers.get("X-Random-Seed"))
       : request.seed,
+    taigiText: taigiTextFrom(response),
+    taigiStatus:
+      (response.headers.get("X-Taigi-Convert") as TaigiConvertStatus | null) ??
+      undefined,
   };
 }
 
