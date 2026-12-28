@@ -22,7 +22,7 @@ import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 from urllib.parse import quote
 
 from gateway.service_lang import service_lang
@@ -38,6 +38,9 @@ logger = logging.getLogger(__name__)
 TAIGI_STATUS_HEADER = "X-Taigi-Convert"
 TAIGI_TEXT_HEADER = "X-Taigi-Text"
 TAIGI_TEXT_TRUNCATED_HEADER = "X-Taigi-Text-Truncated"
+TAIGI_DOMAIN_HEADER = "X-Taigi-Domain"
+# 用語範圍：空字串＝一般；hospital＝醫院問答用語。只在 taigi_convert 打開時有效。
+TaigiDomain = Literal["", "hospital"]
 APPLIED = "applied"
 UNAVAILABLE = "unavailable"
 # nginx 預設只給整份回應標頭 4 KiB，一個漢字編碼後佔 9 個字元。
@@ -56,10 +59,16 @@ class TaigiResult:
     model_text: str
     status: str | None = None
     spoken: str | None = None
+    # 實際套用的用語範圍；一般用語或沒有轉換時是空字串。
+    domain: str = ""
 
     def record_fields(self) -> dict[str, str]:
         """歷史紀錄與批次狀態的欄位；沒打開時不加，格式跟以前相同。"""
-        fields = {"taigi_convert": self.status, "taigi_text": self.spoken}
+        fields = {
+            "taigi_convert": self.status,
+            "taigi_text": self.spoken,
+            "taigi_domain": self.domain or None,
+        }
         return {key: value for key, value in fields.items() if value is not None}
 
     def headers(self) -> dict[str, str]:
@@ -67,6 +76,8 @@ class TaigiResult:
         if self.status is None:
             return {}
         headers = {TAIGI_STATUS_HEADER: self.status}
+        if self.domain:
+            headers[TAIGI_DOMAIN_HEADER] = self.domain
         if self.spoken is None:
             return headers
         cut = min(len(self.spoken), _HEADER_MAX_CHARS)
@@ -129,32 +140,44 @@ def _protected_pattern() -> re.Pattern[str]:
     return re.compile("|".join(parts))
 
 
-def _convert_text(text: str, convert: Callable[..., Any]) -> str:
+def _convert_text(
+    text: str, convert: Callable[..., Any], domain: str = ""
+) -> str:
+    def lookup(part: str) -> str:
+        return convert(part, domain=domain or None)[0]
+
     out: list[str] = []
     cursor = 0
     for match in _protected_pattern().finditer(text):
-        out += [convert(text[cursor : match.start()])[0], match.group(0)]
+        out += [lookup(text[cursor : match.start()]), match.group(0)]
         cursor = match.end()
-    out.append(convert(text[cursor:])[0])
+    out.append(lookup(text[cursor:]))
     return "".join(out)
 
 
-def _apply(text: str) -> TaigiResult:
+def _apply(text: str, domain: str = "") -> TaigiResult:
     if service_lang() != "tw":
         return TaigiResult(text, UNAVAILABLE)
     convert, _reason = _converter()
     if convert is None:
         return TaigiResult(text, UNAVAILABLE)
     try:
-        converted = _convert_text(text, convert)
+        converted = _convert_text(text, convert, domain)
     except Exception:
         logger.exception("taigi_convert stage=convert_failed")
         return TaigiResult(text, UNAVAILABLE)
-    return TaigiResult(converted, APPLIED, preprocess_taiwanese(converted)[0])
+    return TaigiResult(
+        converted, APPLIED, preprocess_taiwanese(converted)[0], domain
+    )
 
 
-async def apply(text: str, enabled: bool) -> TaigiResult:
-    """不能轉換時照原文合成，用 status=unavailable 標明，讓人知道沒有換過。"""
+async def apply(
+    text: str, enabled: bool, domain: TaigiDomain = ""
+) -> TaigiResult:
+    """不能轉換時照原文合成，用 status=unavailable 標明，讓人知道沒有換過。
+
+    沒有打開轉換時 domain 不生效，也不報錯：呼叫端可以固定帶著它。
+    """
     if enabled is not True:
         return TaigiResult(text)
-    return await asyncio.to_thread(_apply, text)
+    return await asyncio.to_thread(_apply, text, domain)

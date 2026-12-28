@@ -78,6 +78,8 @@ export interface SynthesisRequest {
   normalize: boolean;
   denoise: boolean;
   taigiConvert: boolean;
+  /** 醫院問答用語；只在 taigiConvert 打開時有效。 */
+  taigiHospital: boolean;
   seed?: number;
   referenceAudio?: File;
 }

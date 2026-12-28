@@ -41,6 +41,7 @@ logger = logging.getLogger(__name__)
 
 from gateway.presets import _VOXCPM2_DEFAULT_TIMESTEPS
 from gateway.constants import BASE_MODEL_PREFIX, LORA_MODEL_PREFIX, PUBLIC_BASE_MODEL_ID
+from gateway.taigi_convert import TaigiDomain
 from gateway.streaming import _STREAMING_END, _StreamingReady, _PreparedSynthesisRequest, _NativeSynthesisStream, _ManagedStreamingResponse
 from gateway.concurrency import _SessionWaiter, _GPUSessionGate, _NativeCoalescedItem, _NativeCoalescer
 from gateway.gateway import TTSGateway
@@ -68,6 +69,8 @@ class CastVoiceSynthesizeRequest(BaseModel):
     lang: str | None = None
     # 選填：合成前把華語詞換成台語漢字（預設關），只在台語服務有效。
     taigi_convert: bool = False
+    # 選填：taigi_convert 打開時的用語範圍，"hospital"＝醫院用語。
+    taigi_domain: TaigiDomain = ""
 
 
 class CastVoiceBatchItemRequest(BaseModel):
@@ -81,6 +84,8 @@ class CastVoiceBatchItemRequest(BaseModel):
     denoise: bool | None = None
     lang: str | None = None
     taigi_convert: bool = False
+    # 選填：taigi_convert 打開時的用語範圍，"hospital"＝醫院用語。
+    taigi_domain: TaigiDomain = ""
 
 
 class CastVoiceBatchRequest(BaseModel):

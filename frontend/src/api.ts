@@ -143,6 +143,9 @@ function synthesisBody(request: SynthesisRequest): FormData {
   body.set("denoise", String(request.denoise));
   if (request.taigiConvert) {
     body.set("taigi_convert", "true");
+    if (request.taigiHospital) {
+      body.set("taigi_domain", "hospital");
+    }
   }
   if (request.seed !== undefined) {
     body.set("seed", String(request.seed));

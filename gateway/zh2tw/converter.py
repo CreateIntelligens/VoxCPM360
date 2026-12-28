@@ -1,5 +1,6 @@
-"""華語 → 台文（查表版 v5）。convert(句, mode)：mode='multi' 只換兩字以上的詞，'all' 連單字一起換。"""
-# 查表邏輯沿用語料端交付的 v5，只改資料表的讀取位置；import 時就會載入資料表，
+"""華語 → 台文（查表版 v8）。convert(句, mode, domain)：mode='multi' 只換兩字以上的詞，'all' 連單字一起換；
+domain='hospital' 改用醫院問答用語。"""
+# 查表邏輯沿用語料端交付的 v8，只改資料表的讀取位置；import 時就會載入資料表，
 # 只能經由 gateway.taigi_convert 在需要時載入。
 import json,re,math
 import jieba as _jieba
@@ -12,17 +13,17 @@ if not (isinstance(CNT,dict) and all(isinstance(t,dict) and all(isinstance(v,dic
 HAN=re.compile(r'^[\u4e00-\u9fff]+$')
 WRITE={'kah':'佮','kap':'佮','和':'佮','tiàm':'踮','mih':'物','蕃薯':'番薯','作伙':'做伙','tsē':'濟','niâ':'爾爾'}   # 同一個詞的不同寫法統一
 jieba.initialize()
-# 「的」固定 50：合成比較測過的就是這個詞頻，改了會影響斷詞，要重測
+# 「的」固定 50：測過的就是這個詞頻，改了會影響斷詞，要重測
 for w in NAER: jieba.add_word(w,freq=50 if w=='的' else max(jieba.FREQ.get(w) or 0,50))
 ROMAN={'bē':'袂','sńg':'耍'}   # 夾羅馬字的寫法，換得成常用漢字才用
 LATIN=re.compile('[a-zà-ÿā-žḿńǹ\u0300-\u036f]',re.I)
 # 看過表和訓練組句子後擋掉的：換了會變意思，或要改語序才對（沒有台語母語者審過）
 BLOCK=set('嗎 幫 萬一 隻 就對 女人 身分 分手 儘管 老大 戴 那 玉 依 存 寧可 下來 下去 看來 早上 多少 緣分 難道 不然 一早 '
     '啊 效應 一點 能幹 不清楚 彼此 傍晚 一圈 '
-    '還是 得 帶 因 是否 對 崩塌 土石流 一線 一道 鍋子 伸港'.split())
+    '預約 線上 還是 得 帶 因 是否 對 崩塌 土石流 一線 一道 鍋子 伸港'.split())
 END=re.compile('^(\\$|啊|呀|啦|喔|哦|嗎|呢|吧|耶|嘛)$')   # 後面沒有實詞，算句尾
 FAMILY=re.compile('^(全家|家|家裡|爸|媽|爸爸|媽媽|爸媽|父母|阿公|阿嬤|爺爺|奶奶|哥哥|姊姊|弟弟|妹妹|老師|學校|公司|店|村|孩子|小孩|小孩子|兄弟|姊妹|夫妻|班|隊)')
-PHRASE={'謝謝':'多謝','說謝謝':'講多謝','怎麼會':'哪會','不只':'毋但','不只有':'毋但有','吃得下飯':'食會落飯','吃不下飯':'食袂落飯','說不通':'講袂通','行不通':'行袂通','想不通':'想袂通','下輩子':'後世人','上輩子':'頂世人'}   # 整組換，免得切錯
+PHRASE={'拿著':'提著','謝謝':'多謝','說謝謝':'講多謝','怎麼會':'哪會','不只':'毋但','不只有':'毋但有','吃得下飯':'食會落飯','吃不下飯':'食袂落飯','說不通':'講袂通','行不通':'行袂通','想不通':'想袂通','下輩子':'後世人','上輩子':'頂世人'}   # 整組換，免得切錯
 KEEP='六都 下降 六輕'.split()   # 整個詞不拆不換
 for w in KEEP: jieba.add_word(w,freq=3000);BLOCK.add(w)
 SUR=set('趙錢孫李周吳鄭王馮陳褚衛蔣沈韓楊朱秦許何呂施張孔曹嚴華金魏陶姜謝鄒柏竇章蘇潘葛范彭郎魯韋馬方任袁柳鮑史唐費薛雷賀湯滕羅郝安于傅卞齊康伍余顧孟黃穆蕭尹姚邵汪毛狄宋龐紀舒屈項祝董梁杜阮藍閔麻賈江童顏郭梅盛林刁鍾徐邱駱高夏蔡田胡凌霍虞萬柯管盧莫房裘丁鄧洪包左石崔龔程邢裴陸翁甄封儲段焦侯全班仰仲伊宮甘厲祖武符劉詹葉蒲賴卓池喬翟譚冉莊連巫游簡涂溫尤辜')
@@ -43,11 +44,27 @@ def names(T):
         i+=n+1
     return keep
 for w in PHRASE: jieba.add_word(w,freq=3000)
+jieba.add_word('櫃檯',freq=3000)   # 不然「在櫃檯」會切成 在櫃／檯
 MIN_TAI=3;MIN_SHARE=.5;K=.5
 def merge(d):
     o={}
     for h,n in d.items(): h=WRITE.get(h,h);o[h]=o.get(h,0)+n
     return o
+HOSPITAL={'可以':'會使','可以的':'會使的','還有':'猶閣有','繳費':'納錢','繳費機':'納錢機','付錢':'納錢','哺乳室':'飼奶室','等候':'聽候','藥':'藥仔','領藥':'領藥仔','帶著':'挈','拿著':'提著','擔心':'煩惱','不見':'拍無見','習慣':'慣勢','不用':'免','要':'愛'}   # 醫院問答用語，照 PM 定版的寫法；只在 domain='hospital' 用
+SPLIT=re.compile('^(今天|明天|昨天|後天|當天|吃|不說|要)(.+)$|^(.{2,})(要)$')
+def cut(p,domain=None):
+    """切詞；表裡沒有的合併詞（今天下午、吃藥、當天要）再拆開。"""
+    o=[]
+    for w in jieba.cut(p):
+        m=SPLIT.match(w)
+        if m and w not in NAER and w not in PHRASE and w not in KEEP and not (domain and w in HOSPITAL):
+            a=[x for x in m.groups() if x]
+            o+= ['不','說'] if a[0]=='不說' else [a[0]]
+            o+=a[1:]
+        else: o.append(w)
+    return o
+EXCL=re.compile('營業|本店|本公司|門市|客服|為您|幫您|您')
+NEED=re.compile('^(怎麼|怎樣|如何|去|到|問|注意|準備|小心|記得|先|看|有|遵守|帶|牽|多|繳|付|花|等|經過|靠)')
 def choose(w,prev,nxt,min_share=MIN_SHARE):
     """回傳 (台文, 把握, 依據)；None 表示不換。"""
     if w in PHRASE: return (PHRASE[w],1,'片語')
@@ -81,18 +98,28 @@ def choose(w,prev,nxt,min_share=MIN_SHARE):
 def tidy(h):
     for a,b in ROMAN.items(): h=h.replace(a,b)
     return None if LATIN.search(h) else h
-def convert(z,mode='all'):
+def convert(z,mode='all',domain=None):
     """回傳 (台文, [(華語詞, 台文, 把握, 依據)])"""
     out=[];log=[]
     PS=re.split(r'(\s+|[^\w\s]+)',z)
     for q,part in enumerate(PS):
         if not part or not re.search(r'\w',part): out.append(part);continue
         if len(part)==3 and part[0] in SUR and '、' in ''.join(PS[max(0,q-1):q]+PS[q+1:q+2]) and part not in NAER and part not in CNT: out.append(part);continue   # 頓號列舉的三字人名
-        T=list(jieba.cut(part));nm=names(T)
+        T=cut(part,domain);nm=names(T)
         for i,w in enumerate(T):
             r=None
             if i in nm: out.append(w);continue
-            if HAN.match(w) and (mode=='all' or len(w)>1): r=choose(w,T[i-1] if i else '^',T[i+1] if i+1<len(T) else '$')
+            if HAN.match(w) and (mode=='all' or len(w)>1):
+                p,x=T[i-1] if i else '^',T[i+1] if i+1<len(T) else '$'
+                if domain=='hospital' and w=='領藥' and x.startswith('櫃'): r=None   # 領藥櫃台是名稱
+                elif w=='在' and x.startswith('櫃'): r=('佇',1,'規則')
+                elif domain=='hospital' and w in HOSPITAL: r=(HOSPITAL[w],1,'醫院')
+                elif w=='要' and x.startswith('是'): r=None
+                elif w=='要' and NEED.match(x) and not re.search('我|他|她|想|誰|就$|快$|正$',''.join(T[:i])): r=('愛',1,'規則')   # 沒有誰想做，多半是「必須」
+                elif w=='要': r=choose(w,p,x,.5 if p in('我','我們','你','你們') else .75)
+                elif w=='怎麼' and re.match('^(辦|估|走|用|做|說|算|吃|去|知道|操作|辦理)',x) and p!='會': r=('按怎',1,'規則')
+                else: r=choose(w,p,x)
+                if w in('我們','我們的') and EXCL.search(z): r=('阮' if w=='我們' else '阮的',1,'規則')   # 店家、醫院對外說的
             if r and r[0]!=w: h=tidy(r[0]);r=(h,*r[1:]) if h else None
             if r: log.append((w,*r));out.append(r[0])
             else:
