@@ -66,6 +66,8 @@ class CastVoiceSynthesizeRequest(BaseModel):
     queue: Literal["wait", "reject"] = "wait"
     # 選語言要放網址 ?lang=；這裡只檢查跟本服務一致，見 gateway.service_lang。
     lang: str | None = None
+    # 選填：合成前把華語詞換成台語漢字（預設關），只在台語服務有效。
+    taigi_convert: bool = False
 
 
 class CastVoiceBatchItemRequest(BaseModel):
@@ -78,6 +80,7 @@ class CastVoiceBatchItemRequest(BaseModel):
     normalize: bool | None = None
     denoise: bool | None = None
     lang: str | None = None
+    taigi_convert: bool = False
 
 
 class CastVoiceBatchRequest(BaseModel):
@@ -109,6 +112,8 @@ class _CastVoiceBatchItem:
     denoise: bool | None = None
     status: str = "pending"  # pending | processing | done | failed
     error: str | None = None
+    # 打開 taigi_convert 時的結果欄位，給狀態端點查錯用。
+    taigi_fields: dict[str, str] | None = None
 
 
 @dataclass
@@ -346,8 +351,13 @@ class CastVoiceBatchManager:
             pass
         self._worker_task = None
 
-    async def submit(self, requests: list[CastVoiceBatchItemRequest]) -> str:
+    async def submit(
+        self,
+        requests: list[CastVoiceBatchItemRequest],
+        taigi_fields: list[dict[str, str]] | None = None,
+    ) -> str:
         batch_id = uuid.uuid4().hex
+        taigi_fields = taigi_fields or [{}] * len(requests)
         items = [
             _CastVoiceBatchItem(
                 index=i,
@@ -359,6 +369,7 @@ class CastVoiceBatchManager:
                 cfg_value=req.cfg_value,
                 normalize=req.normalize,
                 denoise=req.denoise,
+                taigi_fields=taigi_fields[i],
             )
             for i, req in enumerate(requests)
         ]

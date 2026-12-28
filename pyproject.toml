@@ -43,6 +43,8 @@ dependencies = [
     "uvicorn>=0.37.0",
     "tqdm",
     "simplejson",
+    # gateway/zh2tw 的斷詞；詞頻與切法會影響轉換結果，所以釘住版本
+    "jieba==0.42.1",
     "sortedcontainers",
     "soundfile",
     "soxr",

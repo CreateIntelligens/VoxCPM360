@@ -261,6 +261,31 @@ The rejection body follows each endpoint's existing error format:
 Any other value returns `422`. When the pending queue itself is full, both
 policies get the existing `429` with `Retry-After: 30`.
 
+##### Mandarin to written Taiwanese (experimental)
+
+`taigi_convert` (default `false`) rewrites Mandarin words as written Taiwanese
+before synthesis. It is a form field on `POST /api/v1/synthesize` and
+`POST /api/v1/synthesize/stream`, and a JSON field on `POST /api/v1/tts/synthesize`
+and on each item of `POST /api/v1/tts/synthesize/batch`.
+
+- Off, the text sent to the model is unchanged.
+- `{word}` / `{word|reading}` markup and the words in
+  `gateway/data/pronunciations.json` are never converted.
+- When requested, `X-Taigi-Convert` reports `applied` or `unavailable`; the same
+  value is stored as `taigi_convert` in the generation history and in each batch
+  item. `unavailable` means the original text was spoken unchanged.
+- The text actually spoken comes back percent-encoded in `X-Taigi-Text` (cut at
+  150 characters, then `X-Taigi-Text-Truncated: true`) and in full as `taigi_text`
+  in the history and batch status.
+- The word table is not in this repository and must not be committed: its
+  licensing is undecided. Put it on the host and set `VOXCPM_ZH2TW_TABLE` to its
+  path inside the container, e.g. `/app/data/zh2tw/stat.json`. With the variable
+  empty, a wrong path or a broken file the service starts and synthesizes as
+  usual, logs one line, and the studio greys out the switch with the reason. The
+  Mandarin service never converts.
+- About 3% of words are converted wrongly, no native speaker has reviewed the
+  table, and names of people and places are only partly protected.
+
 ##### Speaking rate
 
 `speed` (0.5–2.0, default 1.0) is accepted by `POST /api/v1/synthesize`,

@@ -25,6 +25,9 @@ export interface EngineCapabilities {
   streaming?: boolean;
   inference_timesteps?: boolean;
   default_inference_timesteps?: number;
+  /** 舊版後端沒有這個欄位；華語服務或沒有對照表時為 false，原因在下一欄。 */
+  taigi_convert?: boolean;
+  taigi_convert_unavailable_reason?: string | null;
 }
 
 export interface Engine {
@@ -74,9 +77,13 @@ export interface SynthesisRequest {
   speed: number;
   normalize: boolean;
   denoise: boolean;
+  taigiConvert: boolean;
   seed?: number;
   referenceAudio?: File;
 }
+
+/** unavailable＝打開了轉換但這台不能轉，照原文念。 */
+export type TaigiConvertStatus = "applied" | "unavailable";
 
 export interface SynthesisResult {
   blob: Blob;
@@ -85,11 +92,16 @@ export interface SynthesisResult {
   engineId: string;
   modelId: string;
   seed?: number;
+  taigiText?: string;
+  taigiStatus?: TaigiConvertStatus;
 }
 
 export interface HistoryItem {
   id: string;
   text: string;
+  /** 打開台文轉換時，實際送進模型的文字；沒打開就沒有這個欄位。 */
+  taigiText?: string;
+  taigiStatus?: TaigiConvertStatus;
   engineId: string;
   engineLabel: string;
   modelId: string;

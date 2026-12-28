@@ -44,6 +44,8 @@ services:
       # most two waiters, and fail queued requests explicitly instead of
       # leaving HTTP connections hanging until nginx's 900-second timeout.
       - VOXCPM_MAX_PENDING_SYNTHESIS=${VOXCPM_MAX_PENDING_SYNTHESIS:-2}
+      # 華語轉台文對照表在容器內的路徑；空值＝不啟用，其他功能照常。
+      - VOXCPM_ZH2TW_TABLE=${VOXCPM_ZH2TW_TABLE:-}
       - VOXCPM_QUEUE_TIMEOUT_SECONDS=${VOXCPM_QUEUE_TIMEOUT_SECONDS:-120}
       - VOXCPM_INTERACTIVE_BATCH_MAX=${VOXCPM_INTERACTIVE_BATCH_MAX:-4}
       # 併發 session 總量池（批次與串流共搶）。loop 執行緒化已完成，

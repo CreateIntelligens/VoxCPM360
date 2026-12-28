@@ -44,6 +44,7 @@ from gateway.history import _delete_generation_history, _load_generation_history
 from gateway.castvoice import _CASTVOICE_DEFAULT_TIMESTEPS, _CASTVOICE_DEFAULT_CFG_VALUE, _CASTVOICE_DEFAULT_DENOISE, _CASTVOICE_DEFAULT_NORMALIZE, _CASTVOICE_BATCH_DIR, _CASTVOICE_BATCH_MAX_ITEMS, _CASTVOICE_DEFINITIONS, _CASTVOICE_DEFINITIONS_BY_ID, _CASTVOICE_MODEL_VERSION, _TTS_API_KEY
 from gateway.log_safe import log_value
 from gateway.safe_path import child_path
+from gateway import taigi_convert as taigi_lookup
 from gateway.service_lang import check_body_lang, voice_label, voice_language, with_service_lang
 from gateway.constants import BASE_MODEL_PREFIX, LORA_MODEL_PREFIX, PUBLIC_BASE_MODEL_ID
 from gateway.constants import QUEUE_POLICY_WAIT
@@ -429,8 +430,9 @@ def register_castvoice_routes(app, gateway, demo, helpers):
 
         try:
             model_version = await _castvoice_model_version(body.model_id)
+            taigi = await taigi_lookup.apply(body.text, body.taigi_convert)
             mp3_bytes, request_id = await _synthesize_castvoice(
-                body.text,
+                taigi.model_text,
                 body.voice_id,
                 body.speed,
                 body.model_id,
@@ -446,7 +448,11 @@ def register_castvoice_routes(app, gateway, demo, helpers):
         return Response(
             content=mp3_bytes,
             media_type="audio/mpeg",
-            headers={"X-Request-ID": request_id, "X-Model-Version": model_version},
+            headers={
+                "X-Request-ID": request_id,
+                "X-Model-Version": model_version,
+                **taigi.headers(),
+            },
         )
 
     @app.post("/api/v1/tts/synthesize/batch")
@@ -467,7 +473,17 @@ def register_castvoice_routes(app, gateway, demo, helpers):
                 f"單批次最多 {_CASTVOICE_BATCH_MAX_ITEMS} 筆，收到 {len(body.items)} 筆",
             )
 
-        batch_id = await batch_manager.submit(body.items)
+        converted = [
+            await taigi_lookup.apply(item.text, item.taigi_convert)
+            for item in body.items
+        ]
+        batch_id = await batch_manager.submit(
+            [
+                item.model_copy(update={"text": taigi.model_text})
+                for item, taigi in zip(body.items, converted, strict=True)
+            ],
+            [taigi.record_fields() for taigi in converted],
+        )
         return JSONResponse(
             status_code=202,
             content={
@@ -489,6 +505,7 @@ def register_castvoice_routes(app, gateway, demo, helpers):
         for item in batch.items:
             counts[item.status] += 1
             entry: dict[str, Any] = {"index": item.index, "status": item.status}
+            entry.update(item.taigi_fields or {})
             if item.status == "done":
                 entry["audio_url"] = with_service_lang(
                     f"/api/v1/tts/synthesize/batch/{batch_id}/{item.index}/audio"

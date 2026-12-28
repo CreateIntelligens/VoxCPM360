@@ -46,6 +46,7 @@ from gateway.streaming import _STREAMING_END, _StreamingReady, _PreparedSynthesi
 from gateway.concurrency import _SessionWaiter, _GPUSessionGate, _NativeCoalescedItem, _NativeCoalescer
 from gateway.reference_speed import is_default_speed, speed_up_reference
 from gateway.service_lang import service_lang
+from gateway import taigi_convert
 from gateway.text_preprocess import preprocess_taiwanese
 
 class TTSGateway:
@@ -833,6 +834,11 @@ class TTSGateway:
     def catalog(self) -> dict[str, Any]:
         barbet_models = self._barbet_models()
 
+        taigi_reason = taigi_convert.unavailable_reason()
+        taigi_capability = {
+            "taigi_convert": taigi_reason is None,
+            "taigi_convert_unavailable_reason": taigi_reason,
+        }
         engines = [
             {
                 "id": "voxcpm2",
@@ -848,6 +854,7 @@ class TTSGateway:
                     "seed": True,  # nano-vLLM per-request seed（z_noise 派生；併發下為盡力重現）
                     "streaming": True,
                     "inference_timesteps": True,
+                    **taigi_capability,
                     # 部署預設步數。前端據此初始化滑桿 —— 硬編碼會讓
                     # VOXCPM_INFERENCE_TIMESTEPS 設非 10 的機器上，使用者
                     # 拿到與部署值不符的步數並因此退出 CUDA graph。
@@ -873,6 +880,7 @@ class TTSGateway:
                         "streaming": False,
                         # Barbet 路徑每次請求真的會套用 inference_timesteps。
                         "inference_timesteps": True,
+                        **taigi_capability,
                     },
                     "models": barbet_models,
                 }

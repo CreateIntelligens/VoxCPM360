@@ -203,6 +203,10 @@ function App() {
   const [speed, setSpeed] = usePersistentState("speech-speed", 1);
   const [normalize, setNormalize] = usePersistentState("normalize-v2", true);
   const [denoise, setDenoise] = usePersistentState("denoise", false);
+  const [taigiConvert, setTaigiConvert] = usePersistentState(
+    "taigi-convert",
+    false,
+  );
   const [streaming, setStreaming] = usePersistentState("streaming", false);
   const [seed, setSeed] = usePersistentState("seed", "");
   const [advancedOpen, setAdvancedOpen] = usePersistentState(
@@ -246,6 +250,12 @@ function App() {
     selectedEngine?.capabilities.default_inference_timesteps ?? 10;
   const steps = stepsOverride ?? stepsDefault;
   const streamingActive = streaming && supportsStreaming;
+  const supportsTaigiConvert = Boolean(
+    selectedEngine?.capabilities.taigi_convert,
+  );
+  const taigiConvertReason =
+    selectedEngine?.capabilities.taigi_convert_unavailable_reason;
+  const taigiConvertActive = taigiConvert && supportsTaigiConvert;
   const selectedReferencePreset = useMemo(
     () =>
       catalog.reference_presets.find(
@@ -490,6 +500,7 @@ function App() {
         speed,
         normalize,
         denoise,
+        taigiConvert: taigiConvertActive,
         seed: !streamingActive && seed ? Number(seed) : undefined,
         referenceAudio,
       };
@@ -504,6 +515,8 @@ function App() {
       const item: HistoryItem = {
         id: result.historyId || createHistoryId(),
         text: targetText,
+        taigiText: result.taigiText,
+        taigiStatus: result.taigiStatus,
         engineId: result.engineId,
         engineLabel: selectedEngine.label,
         modelId: result.modelId,
@@ -1092,6 +1105,28 @@ function App() {
                     <small>上傳參考聲音後可使用</small>
                   </span>
                 </label>
+                {apiLang !== "zh" &&
+                  (supportsTaigiConvert || taigiConvertReason) && (
+                  <label className="toggle-row">
+                    <input
+                      type="checkbox"
+                      checked={taigiConvertActive}
+                      disabled={!supportsTaigiConvert}
+                      onChange={(event) =>
+                        setTaigiConvert(event.target.checked)
+                      }
+                    />
+                    <span className="toggle-switch" />
+                    <span>
+                      <strong>華語詞先轉台文（試驗）</strong>
+                      <small>
+                        {supportsTaigiConvert
+                          ? "查表轉換，約 3% 會換錯；大括號內不轉換"
+                          : `目前不能使用：${taigiConvertReason}`}
+                      </small>
+                    </span>
+                  </label>
+                )}
               </div>
             )}
 
@@ -1218,6 +1253,18 @@ function App() {
                       {currentHistoryItem.denoise ? " · 去噪" : ""}
                     </dd>
                   </div>
+                  {currentHistoryItem.taigiStatus === "unavailable" && (
+                    <div>
+                      <dt>台文轉換</dt>
+                      <dd>沒有轉換，照原文念</dd>
+                    </div>
+                  )}
+                  {currentHistoryItem.taigiText && (
+                    <div>
+                      <dt>實際念的台文</dt>
+                      <dd>{currentHistoryItem.taigiText}</dd>
+                    </div>
+                  )}
                   {currentHistoryItem.promptText && (
                     <div>
                       <dt>參考逐字稿</dt>
