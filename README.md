@@ -274,6 +274,12 @@ and on each item of `POST /api/v1/tts/synthesize/batch`.
 - When requested, `X-Taigi-Convert` reports `applied` or `unavailable`; the same
   value is stored as `taigi_convert` in the generation history and in each batch
   item. `unavailable` means the original text was spoken unchanged.
+- `taigi_domain` (default empty) selects the wording and only matters when
+  `taigi_convert` is on; without it the field is ignored. `hospital` uses the wording
+  approved for hospital questions and answers, a list of about a dozen common words
+  (for example 繳費 → 納錢). Do not use it for other content. When applied, it is
+  reported in `X-Taigi-Domain` and as `taigi_domain` in the history and batch status.
+  Any other value returns `422`.
 - The text actually spoken comes back percent-encoded in `X-Taigi-Text` (cut at
   150 characters, then `X-Taigi-Text-Truncated: true`) and in full as `taigi_text`
   in the history and batch status.
@@ -284,7 +290,8 @@ and on each item of `POST /api/v1/tts/synthesize/batch`.
   usual, logs one line, and the studio greys out the switch with the reason. The
   Mandarin service never converts.
 - About 3% of words are converted wrongly, no native speaker has reviewed the
-  table, and names of people and places are only partly protected.
+  table, and names of people and places are only partly protected. The choice
+  between 咱 and 阮 for 我們 is wrong about three times in ten.
 
 ##### Speaking rate
 

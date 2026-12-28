@@ -207,6 +207,10 @@ function App() {
     "taigi-convert",
     false,
   );
+  const [taigiHospital, setTaigiHospital] = usePersistentState(
+    "taigi-hospital",
+    false,
+  );
   const [streaming, setStreaming] = usePersistentState("streaming", false);
   const [seed, setSeed] = usePersistentState("seed", "");
   const [advancedOpen, setAdvancedOpen] = usePersistentState(
@@ -501,6 +505,7 @@ function App() {
         normalize,
         denoise,
         taigiConvert: taigiConvertActive,
+        taigiHospital,
         seed: !streamingActive && seed ? Number(seed) : undefined,
         referenceAudio,
       };
@@ -1123,6 +1128,24 @@ function App() {
                         {supportsTaigiConvert
                           ? "查表轉換，約 3% 會換錯；大括號內不轉換"
                           : `目前不能使用：${taigiConvertReason}`}
+                      </small>
+                    </span>
+                  </label>
+                )}
+                {apiLang !== "zh" && taigiConvertActive && (
+                  <label className="toggle-row">
+                    <input
+                      type="checkbox"
+                      checked={taigiHospital}
+                      onChange={(event) =>
+                        setTaigiHospital(event.target.checked)
+                      }
+                    />
+                    <span className="toggle-switch" />
+                    <span>
+                      <strong>用醫院用語</strong>
+                      <small>
+                        醫院問答的說法，例如「繳費」換成「納錢」；其他場合不要開
                       </small>
                     </span>
                   </label>

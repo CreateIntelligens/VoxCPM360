@@ -11,14 +11,20 @@ import api
 import gateway.history
 from gateway import taigi_convert as taigi
 from gateway.text_preprocess import load_pronunciations, preprocess_taiwanese
-from test_api_gateway import FakeBarbetRuntime, FakeDemo, wait_for_batch
+from test_api_gateway import (
+    FakeBarbetRuntime,
+    FakeDemo,
+    FakeStreamingDemo,
+    wait_for_batch,
+)
 
 VOICE = "voxcpm2-cosy-young-female-01"
 FAKE_WORDS = {"我們": "阮", "謝謝": "多謝", "他": "伊"}
 
 
-def fake_convert(text):
-    for word, taigi_word in FAKE_WORDS.items():
+def fake_convert(text, domain=None):
+    words = {**FAKE_WORDS, **({"可以": "會使"} if domain == "hospital" else {})}
+    for word, taigi_word in words.items():
         text = text.replace(word, taigi_word)
     return text, []
 
@@ -35,11 +41,11 @@ def installed(monkeypatch):
     monkeypatch.setattr(taigi, "_converter", lambda: (fake_convert, None))
 
 
-def make_client(monkeypatch, tmp_path):
+def make_client(monkeypatch, tmp_path, demo_class=FakeDemo):
     monkeypatch.setenv("VOXCPM_PRELOAD", "false")
     monkeypatch.setattr(api, "_HISTORY_DIR", tmp_path / "history")
     monkeypatch.setattr(gateway.history, "_HISTORY_DIR", tmp_path / "history")
-    demo = FakeDemo()
+    demo = demo_class()
     app = api.create_app(demo, barbet_runtime=FakeBarbetRuntime())
     with TestClient(app) as test_client:
         test_client.demo = demo
@@ -102,7 +108,7 @@ def test_on_converts_and_reports_what_was_spoken(client, installed):
 def test_markup_and_pronunciation_entries_are_not_converted():
     seen = []
 
-    def record(text):
+    def record(text, domain=None):
         seen.append(text)
         return fake_convert(text)
 
@@ -177,7 +183,7 @@ def test_an_unreadable_path_does_not_stop_startup(monkeypatch, tmp_path):
 
 
 def test_a_crash_while_converting_falls_back_to_the_original(client, monkeypatch):
-    def crash(_text):
+    def crash(_text, domain=None):
         raise KeyError("壞掉的項目")
 
     monkeypatch.setattr(taigi, "_converter", lambda: (crash, None))
@@ -210,6 +216,72 @@ def test_castvoice_single_and_batch(client, installed):
     assert set(status["items"][1]) == {"index", "status", "audio_url"}
 
 
+HOSPITAL = {"taigi_domain": "hospital"}
+
+
+def test_hospital_wording_needs_both_options(client, installed):
+    text = "我們可以"
+    for extra, expected in (
+        (HOSPITAL, text),
+        ({"taigi_convert": "false", **HOSPITAL}, text),
+        ({"taigi_convert": "true"}, "阮可以"),
+        ({"taigi_convert": "true", "taigi_domain": ""}, "阮可以"),
+    ):
+        response = interactive(client, text, **extra)
+        assert response.status_code == 200
+        assert spoken(client) == expected
+        assert "x-taigi-domain" not in response.headers
+        record = client.get("/api/v1/history?limit=1").json()["items"][0]
+        assert "taigi_domain" not in record
+
+    response = interactive(client, text, taigi_convert="true", **HOSPITAL)
+    assert spoken(client) == "阮會使"
+    assert response.headers["x-taigi-domain"] == "hospital"
+    record = client.get("/api/v1/history?limit=1").json()["items"][0]
+    assert record["taigi_domain"] == "hospital"
+
+
+def test_streaming_converts_with_the_chosen_wording(monkeypatch, tmp_path, installed):
+    url = "/api/v1/synthesize/stream"
+    form = {"engine_id": "voxcpm2", "text": "我們可以"}
+    for client in make_client(monkeypatch, tmp_path, FakeStreamingDemo):
+        for extra, expected in (
+            (HOSPITAL, "我們可以"),
+            ({"taigi_convert": "true"}, "阮可以"),
+            ({"taigi_convert": "true", **HOSPITAL}, "阮會使"),
+        ):
+            response = client.post(url, data={**form, **extra})
+            assert response.status_code == 200
+            assert client.demo.stream_calls[-1]["text_input"] == expected
+            domain = response.headers.get("x-taigi-domain")
+            assert domain == ("hospital" if expected == "阮會使" else None)
+
+
+def test_hospital_wording_reaches_castvoice(client, installed):
+    body = {"text": "我們可以", "voice_id": VOICE, "taigi_convert": True}
+    single = client.post("/api/v1/tts/synthesize", json={**body, **HOSPITAL})
+    assert spoken(client) == "阮會使"
+    assert single.headers["x-taigi-domain"] == "hospital"
+
+    items = [{**body, **HOSPITAL}, body, {"text": "可以", "voice_id": VOICE, **HOSPITAL}]
+    submitted = client.post("/api/v1/tts/synthesize/batch", json={"items": items})
+    status = wait_for_batch(client, submitted.json()["batch_id"])["items"]
+    assert (status[0]["taigi_text"], status[0]["taigi_domain"]) == ("阮會使", "hospital")
+    assert status[1]["taigi_text"] == "阮可以"
+    assert "taigi_domain" not in status[1]
+    assert set(status[2]) == {"index", "status", "audio_url"}
+
+
+def test_unknown_wording_is_rejected(client, installed):
+    bad = {"taigi_domain": "clinic"}
+    assert interactive(client, "我們", taigi_convert="true", **bad).status_code == 422
+    body = {"text": "我們", "voice_id": VOICE, "taigi_convert": True, **bad}
+    single = client.post("/api/v1/tts/synthesize", json=body)
+    batch = client.post("/api/v1/tts/synthesize/batch", json={"items": [body]})
+    assert 400 <= single.status_code < 500
+    assert 400 <= batch.status_code < 500
+
+
 def test_long_text_header_is_truncated_and_marked():
     def text_headers(spoken_text):
         return taigi.TaigiResult("", taigi.APPLIED, spoken_text).headers()
@@ -239,6 +311,20 @@ def test_real_converter_with_a_small_table(monkeypatch, tmp_path):
     monkeypatch.setenv("VOXCPM_ZH2TW_TABLE", str(table))
     result = taigi._apply("鄰居說{鄰居}Hello")
     assert (result.model_text, result.status) == ("厝邊說{鄰居}Hello", "applied")
+
+    # 「要」是必須就換「愛」，有人想做就不套這條規則
+    assert taigi._apply("小朋友過馬路要牽手").model_text == "小朋友過馬路愛牽手"
+    assert "愛" not in taigi._apply("我要牽手").model_text
+
+    # 醫院用語不必在表裡；發音字典的詞仍然不換，讀音由字典決定
+    question = "請問在哪裡繳費？哺乳室在哪裡？"
+    assert taigi._apply(question).model_text == question
+    hospital = taigi._apply(question, "hospital")
+    assert hospital.model_text == "請問在哪裡納錢？哺乳室在哪裡？"
+    assert "tshī-ling-sik" in hospital.spoken
+    # 名稱不換：領藥櫃台
+    counter = taigi._apply("到領藥櫃台領藥", "hospital").model_text
+    assert counter == "到領藥櫃台領藥仔"
 
 
 @pytest.mark.skipif(shutil.which("git") is None, reason="需要 git")

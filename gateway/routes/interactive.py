@@ -220,6 +220,7 @@ def register_interactive_routes(app, gateway, history_lock):
         seed: int | None,
         reference_audio: UploadFile | None,
         taigi_convert: bool = False,
+        taigi_domain: taigi_lookup.TaigiDomain = "",
         streaming: bool = False,
     ) -> _PreparedSynthesisRequest:
         text = text.strip()
@@ -241,7 +242,7 @@ def register_interactive_routes(app, gateway, history_lock):
                 detail="串流端點目前僅支援 voxcpm2 引擎",
             )
 
-        taigi = await taigi_lookup.apply(text, taigi_convert)
+        taigi = await taigi_lookup.apply(text, taigi_convert, taigi_domain)
 
         temp_path: str | None = None
         active_reference: str | None = None
@@ -388,6 +389,8 @@ def register_interactive_routes(app, gateway, history_lock):
         lang: str = Form(""),
         # 合成前把華語詞換成台語漢字，只在台語服務有效；見 gateway.taigi_convert。
         taigi_convert: bool = Form(False),
+        # 上面打開時的用語範圍："hospital"＝醫院用語，空字串＝一般。
+        taigi_domain: taigi_lookup.TaigiDomain = Form(""),
         reference_audio: UploadFile | None = File(None),
     ) -> Response:
         check_body_lang(lang)
@@ -420,6 +423,7 @@ def register_interactive_routes(app, gateway, history_lock):
             seed=seed,
             reference_audio=reference_audio,
             taigi_convert=taigi_convert,
+            taigi_domain=taigi_domain,
         )
         try:
             if prepared.engine_id == "voxcpm2" and queue_policy == QUEUE_POLICY_REJECT:
@@ -522,6 +526,8 @@ def register_interactive_routes(app, gateway, history_lock):
         lang: str = Form(""),
         # 合成前把華語詞換成台語漢字，只在台語服務有效；見 gateway.taigi_convert。
         taigi_convert: bool = Form(False),
+        # 上面打開時的用語範圍："hospital"＝醫院用語，空字串＝一般。
+        taigi_domain: taigi_lookup.TaigiDomain = Form(""),
         reference_audio: UploadFile | None = File(None),
     ) -> Response:
         check_body_lang(lang)
@@ -561,6 +567,7 @@ def register_interactive_routes(app, gateway, history_lock):
             seed=seed,
             reference_audio=reference_audio,
             taigi_convert=taigi_convert,
+            taigi_domain=taigi_domain,
             streaming=True,
         )
         try:

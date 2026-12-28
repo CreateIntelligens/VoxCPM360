@@ -430,7 +430,9 @@ def register_castvoice_routes(app, gateway, demo, helpers):
 
         try:
             model_version = await _castvoice_model_version(body.model_id)
-            taigi = await taigi_lookup.apply(body.text, body.taigi_convert)
+            taigi = await taigi_lookup.apply(
+                body.text, body.taigi_convert, body.taigi_domain
+            )
             mp3_bytes, request_id = await _synthesize_castvoice(
                 taigi.model_text,
                 body.voice_id,
@@ -474,7 +476,9 @@ def register_castvoice_routes(app, gateway, demo, helpers):
             )
 
         converted = [
-            await taigi_lookup.apply(item.text, item.taigi_convert)
+            await taigi_lookup.apply(
+                item.text, item.taigi_convert, item.taigi_domain
+            )
             for item in body.items
         ]
         batch_id = await batch_manager.submit(
