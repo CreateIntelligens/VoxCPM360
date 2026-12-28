@@ -121,10 +121,21 @@ def broken_table(kind, tmp_path):
         table.write_text("{壞掉", encoding="utf-8")
     if kind == "wrong_shape":
         table.write_text("[]", encoding="utf-8")
+    if kind == "null_section":
+        table.write_text(
+            '{"cnt": {}, "naer": {}, "tai": null, "ctx": {}}', encoding="utf-8"
+        )
+    if kind == "wrong_entry":
+        table.write_text(
+            '{"cnt": {}, "naer": {}, "tai": {"我們": 3}, "ctx": {}}', encoding="utf-8"
+        )
     return str(table)
 
 
-@pytest.mark.parametrize("kind", ["unset", "missing", "not_json", "wrong_shape"])
+@pytest.mark.parametrize(
+    "kind",
+    ["unset", "missing", "not_json", "wrong_shape", "null_section", "wrong_entry"],
+)
 def test_without_a_usable_table_everything_still_works(
     kind, monkeypatch, tmp_path, caplog
 ):
@@ -154,6 +165,15 @@ def test_without_a_usable_table_everything_still_works(
         [engine, *_] = client.get("/api/v1/catalog").json()["engines"]
         assert engine["capabilities"]["taigi_convert"] is False
         assert engine["capabilities"]["taigi_convert_unavailable_reason"]
+
+
+def test_an_unreadable_path_does_not_stop_startup(monkeypatch, tmp_path):
+    def denied(_self):
+        raise PermissionError("上層目錄沒有權限")
+
+    monkeypatch.setenv("VOXCPM_ZH2TW_TABLE", str(tmp_path / "stat.json"))
+    monkeypatch.setattr(taigi.Path, "is_file", denied)
+    assert taigi._converter() == (None, "對照表讀取失敗")
 
 
 def test_a_crash_while_converting_falls_back_to_the_original(client, monkeypatch):
@@ -201,6 +221,8 @@ def test_long_text_header_is_truncated_and_marked():
     # 第 150 個字元是 m̄ 的 m：整個音節留到下一段，不送出半個
     tail = text_headers("阮" * 149 + "m\u0304是")["X-Taigi-Text"]
     assert unquote(tail) == "阮" * 149
+    # 全是組合符號時找不到可以切的地方，不能讓合成好的音檔送不出去
+    assert text_headers("\u0304" * 400)["X-Taigi-Text"] == ""
 
 
 def test_catalog_advertises_it_when_usable(client, installed):

@@ -7,6 +7,8 @@ jieba=_jieba.Tokenizer()   # 自己的斷詞器，不影響程式裡其他用 ji
 from gateway.zh2tw import table_path
 with table_path().open(encoding='utf-8') as _f: S=json.load(_f)
 CNT,NAER,TAI,CTX=S['cnt'],S['naer'],S['tai'],S['ctx']
+# 格式不對要在載入時就失敗，否則目錄會說能用、實際合成時才退回原文
+if not (isinstance(CNT,dict) and all(isinstance(t,dict) and all(isinstance(v,dict) for v in t.values()) for t in(NAER,TAI,CTX))): raise ValueError('對照表格式不對')
 HAN=re.compile(r'^[\u4e00-\u9fff]+$')
 WRITE={'kah':'佮','kap':'佮','和':'佮','tiàm':'踮','mih':'物','蕃薯':'番薯','作伙':'做伙','tsē':'濟','niâ':'爾爾'}   # 同一個詞的不同寫法統一
 jieba.initialize()

@@ -71,7 +71,9 @@ class TaigiResult:
             return headers
         cut = min(len(self.spoken), _HEADER_MAX_CHARS)
         # 台羅的調號可能是組合符號（m̄），不能跟前面的字母切開。
-        while cut < len(self.spoken) and unicodedata.combining(self.spoken[cut]):
+        while 0 < cut < len(self.spoken) and unicodedata.combining(
+            self.spoken[cut]
+        ):
             cut -= 1
         headers[TAIGI_TEXT_HEADER] = quote(self.spoken[:cut])
         if cut < len(self.spoken):
@@ -82,9 +84,10 @@ class TaigiResult:
 def _load(path: Path | None) -> tuple[Callable[..., Any] | None, str | None]:
     if path is None:
         return None, "沒有設定對照表"
-    if not path.is_file():
-        return None, "找不到對照表檔案"
     try:
+        # 上層目錄沒有權限時 is_file 會拋例外，也不能讓服務起不來。
+        if not path.is_file():
+            return None, "找不到對照表檔案"
         sys.modules.pop(_CONVERTER_MODULE, None)
         return importlib.import_module(_CONVERTER_MODULE).convert, None
     except ImportError as exc:
