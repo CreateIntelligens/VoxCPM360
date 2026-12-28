@@ -27,6 +27,10 @@ services:
     container_name: voxcpm_app
     restart: unless-stopped
     environment:
+      # 記憶體碎片多時，PyTorch 內建配置器與 numpy 要求 2 MB 大頁會卡在核心整理
+      # 記憶體：GB10 實測華語服務重啟 4 分鐘還沒載完，關掉後約 2 分 15 秒就緒。
+      - MIMALLOC_ALLOW_THP=0
+      - NUMPY_MADVISE_HUGEPAGE=0
       # Inject environment variables from .env
       - VOXCPM_DEVICE=${VOXCPM_DEVICE:-auto}
       - MODEL_ID=${MODEL_ID:-/app/checkpoints/ft-mixed-lr2e5-avgE-e12run-0820}
