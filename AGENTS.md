@@ -526,7 +526,7 @@ ffmpeg `atempo` 加速參考音（`gateway/reference_speed.py`），不再後製
 ⚠️ 兩個容器各有一把 GPU gate，同時有台語與華語請求時會一起上 GPU、互相拖慢；
 每個容器的 watchdog 都要 24 GiB 可用記憶體，兩個都開時記憶體較緊。
 
-**藍鵲 v2 試用（2026-12-23）**：`POST /bluemagpie/synthesize`（表單 `text`、`lang`、`voice`、`description`、
+**藍鵲 v2.1 試用（2026-12-23，12-29 由 v2.0 換成 v2.1）**：`POST /bluemagpie/synthesize`（表單 `text`、`lang`、`voice`、`description`、
 `speed`、`seed`，可另傳 `reference_audio` 檔案；直接回 16 kHz WAV），參數頁在 `/bluemagpie/docs`。程式是 `scripts/poc74/bm2_server.py`，
 compose 的 `bluemagpie` profile，預設不啟動：`docker compose --profile bluemagpie up -d --no-deps bluemagpie`。
 需要 GB10 上 `data/poc74/` 的程式、權重與 venv，別台跑不起來。與正式 TTS 共用 GPU，約占 5.5 GB；
