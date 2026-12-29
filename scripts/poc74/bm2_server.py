@@ -1,4 +1,4 @@
-"""藍鵲 v2 試用 API（POC-74）：一個請求送文字，直接回 WAV。
+"""藍鵲 v2.1 試用 API（POC-74）：一個請求送文字，直接回 WAV。
 
 程式、權重與 venv 在 data/poc74/（不進版控，準備方式見 docs/plans/2026-12-11-poc74-tts-comparison.md），
 所以只有準備過的機器跑得起來。用 compose 的 bluemagpie profile 啟動，對外走 nginx 的 /bluemagpie/。
@@ -32,7 +32,8 @@ from fastapi import (
 )
 
 ROOT = Path("/app")
-SOURCE = ROOT / "data/poc74/repos/BlueMagpie-TTS-v2"
+# v2.1（12/24 發布）；資料夾名稱沿用下載時取的 v21，模型庫名稱仍是 BlueMagpie-TTS-v2
+SOURCE = ROOT / "data/poc74/repos/BlueMagpie-TTS-v21"
 VOICES = {p.stem: p for p in sorted((ROOT / "assets/default_reference").glob("*"))
           if p.suffix in (".mp3", ".wav")}
 DEFAULT_VOICE = "cosy-young-female-01"
@@ -73,7 +74,7 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="BlueMagpie-TTS v2 trial", lifespan=lifespan,
+app = FastAPI(title="BlueMagpie-TTS v2.1 trial", lifespan=lifespan,
               docs_url="/bluemagpie/docs", openapi_url="/bluemagpie/openapi.json")
 
 
@@ -107,7 +108,8 @@ def save_reference(data: bytes, folder: str) -> str:
 
 @app.get("/bluemagpie/health")
 def health() -> dict:
-    return {"status": "ok", "model": "OpenFormosa/BlueMagpie-TTS-v2"}
+    return {"status": "ok", "model": "OpenFormosa/BlueMagpie-TTS-v2",
+            "version": "2.1"}
 
 
 @app.get("/bluemagpie/voices")
