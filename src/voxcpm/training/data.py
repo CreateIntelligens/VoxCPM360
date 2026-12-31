@@ -89,6 +89,10 @@ def _resolve_audio_path(path: str, manifest_dir: str) -> str:
     path = os.path.expanduser(path)
     if os.path.isabs(path):
         return path
+    # 相對路徑一向是從工作目錄算（教學與範例都這樣寫）；那裡沒有才從清單所在
+    # 的資料夾找，NAS 上的語料清單是這種寫法。
+    if os.path.exists(path):
+        return path
     return os.path.normpath(os.path.join(manifest_dir, path))
 
 

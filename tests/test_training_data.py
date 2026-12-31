@@ -157,3 +157,17 @@ def test_absolute_audio_paths_are_kept_as_written(tmp_path):
     train_ds, _ = load_audio_text_datasets(train_manifest=str(manifest))
 
     assert train_ds.data.column("audio")[0].as_py()["path"] == str(link)
+
+
+def test_relative_audio_paths_prefer_the_working_directory(tmp_path, monkeypatch):
+    (tmp_path / "data" / "audio").mkdir(parents=True)
+    _write_wav(tmp_path / "data" / "audio" / "a.wav", 0.25)
+    manifest = tmp_path / "data" / "train.jsonl"
+    _write_manifest(manifest, [{"audio": "data/audio/a.wav", "text": "text"}])
+    monkeypatch.chdir(tmp_path)
+
+    train_ds, _ = load_audio_text_datasets(
+        train_manifest=str(manifest), prepare_durations=True
+    )
+
+    assert train_ds["duration"] == pytest.approx([0.25])
