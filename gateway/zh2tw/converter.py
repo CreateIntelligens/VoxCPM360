@@ -114,7 +114,7 @@ def choose(w,prev,nxt,min_share=MIN_SHARE):
         m=max(sc.values());p={h:math.exp(s-m) for h,s in sc.items()};z=sum(p.values());h=max(p,key=p.get)
         return (h,p[h]/z,'tai8') if p[h]/z>=min_share else None
     if CNT.get(w,0)>=2: return (w,1,'本來就是台語用詞')
-    c={h:x for h,x in merge(w,NAER.get(w,{})).items() if x and (len(h)>1 or len(w)==1)}
+    c={h:x for h,x in merge(w,{h:x for h,x in NAER.get(w,{}).items() if not misfit(w,h,prev,nxt)}).items() if x and (len(h)>1 or len(w)==1)}
     if not c: return None
     h=max(c,key=c.get);p=c[h]/sum(c.values())
     return (h,p,'字典') if p>=min_share and len(w)>1 else None
@@ -144,6 +144,12 @@ GIVEN=set('志明美玲建宏淑芬雅婷怡君家豪俊傑文雄秀英春香光
 NOTNAME=set('明天 今天 天天 晴天 雨天 夏天 冬天 春天 秋天 白天 成天 全家 大家 家家 年年 東西 可以 平年 全年 年月 新年 開年 通年 新月 天亮 天光 生子 葉子 梅子 花子 銀子 家信 來信 書信 開水 香水 良家 通家 東家 新家 弟弟 妹妹 弟妹 新書 書生 花生 來生 長大 高大'.split())
 CALL='醫師|醫生|先生|小姐|女士|太太|主任|院長|護理師|藥師|老師|教授|阿姨|伯伯'
 LOW='[0-9０-９零一二三四五六七八九十百千兩]'
+# 否定＋低於：規定用「至少愛有」，陳述事實用「至少有」；先長後短，不然「沒有低於」會剩下「無無到」
+UNDER=(('(?:有沒有|會不會|是不是)','是毋是無到'),('(?:不(?:可以|可|能|得|要|應該|應|宜)|(?:應該|應|必須|須|需要|需|要)不)','至少愛有'),
+       ('(?:從來沒有|從來沒|從沒有|從沒|從未)','攏至少有'),('不會','至少會有'),('(?:並沒有|並未|沒有|尚未|未|沒|並不|不)','至少有'))
+# 「把手」當名詞（門把、扶手）；「把手伸出來」的把是「共」。後面沒有動詞、前面是量詞或抓握動作，才算名詞
+_BA='(?!機|錶|術|續|帕|指|腳|套|邊|臂|掌|肘|部|環|鍊|心|背|上的|伸|抬|舉|放|洗|擦|打|給|交|縮|收|張|握|彎|轉|翻|露|拿|移|鬆開|貼|搭|按|壓|靠|擺|插|泡|弄|包|固定|平|甩|往|向|朝|從|先|都|綁|消毒)'
+KNOB=re.compile(rf'(?<!門)(這個|那個|)(?:(?<=[個支隻根的])把手{_BA}|(?<=握)把手{_BA}|(?<=請問)把手{_BA}|(?<=握住|握緊|抓住|抓緊|抓好|抓著|扶好|扶住|扶著|扶穩|拉住|轉動|輪椅|床邊|浴室|廁所|馬桶|抽屜)把手{_BA}|把手(?=$|[，。、！？；：,.!?\s]|壞|斷|鬆了|鬆動|鬆脫|脫落|生鏽|卡住|是|很|太|歪|在哪))')
 def shield(z,clear):
     """把人名與「低於＋數字」換成單一佔位字，轉完再放回；回傳 (句子, 佔位表)"""
     box=[]
@@ -160,8 +166,10 @@ def shield(z,clear):
         return w[:-1]+put(w[-1]) if w[-1] in SURN else w   # 曾醫師、冷先生、談小姐：單姓
     z=re.sub(rf'([\u4e00-\u9fff]{{1,3}})(?={CALL})',name,z)
     if clear:
-        z=re.sub(rf'不(?:可以|可|能|得|要)?低於\s*(?={LOW})',lambda m:put('至少愛有'),z)
+        for pat,to in UNDER: z=re.sub(rf'{pat}低於\s*(?={LOW})',lambda m,to=to:put(to),z)
         z=re.sub(rf'(?<![要應需須該])低於\s*(?={LOW})',lambda m:put('無到'),z)   # 「要低於」不能說成愛無到，照舊
+        z=re.sub('(?<=[十百千])一起',lambda m:put('一起'),z)   # 十一起車禍：起是量詞，不是「做伙」
+        z=KNOB.sub(lambda m:put({'這個':'這个','那個':'彼个'}.get(m[1],'')+'手扞仔'),z)
     return z,box
 # 科別、正式名稱、會切錯的詞：整個不動
 FIXED='腎臟科 腎臟內科 腎臟外科 腎臟專科 腎臟移植 腎臟醫學會 脊椎科 脊椎中心 頸椎外科 肥胖症 肥胖門診 肥胖醫學 傷口中心 傷口門診 傷口護理師 騎在馬上 馬上風 肩夾擠 光亮 一週年 週年 週歲'.split()
