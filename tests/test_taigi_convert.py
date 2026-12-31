@@ -327,6 +327,38 @@ def test_real_converter_with_a_small_table(monkeypatch, tmp_path):
     assert counter == "到領藥櫃台領藥仔"
 
 
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        # 只有名字加稱呼也是人名；不是人名時照常換
+        ("美嬌小姐", "美嬌小姐"),
+        ("長得嬌小", "長得細粒子"),
+        # 數字前的「低於」與否定、目標的說法不同，弄錯意思會相反
+        ("血壓低於90請回診", "血壓無到90請回診"),
+        ("血糖不可低於70", "血糖至少愛有70"),
+        ("糖化血色素要低於7%", "糖化血色素要低於7%"),
+        # 帶東西與帶人是不同的字
+        ("請帶健保卡", "請紮健保卡"),
+        ("我先帶你去看醫生", "我先𤆬你去看醫生"),
+    ],
+)
+def test_real_converter_fixes_from_listening_tests(
+    monkeypatch, tmp_path, text, expected
+):
+    pytest.importorskip("jieba")
+    table = tmp_path / "stat.json"
+    payload = {
+        "cnt": {},
+        # 出現在 naer 的詞會加進斷詞詞典，才會把「嬌小姐」切成「嬌小／姐」
+        "naer": {"嬌小": {"細粒子": 9}},
+        "tai": {},
+        "ctx": {},
+    }
+    table.write_text(json.dumps(payload), encoding="utf-8")
+    monkeypatch.setenv("VOXCPM_ZH2TW_TABLE", str(table))
+    assert taigi._apply(text).model_text == expected
+
+
 @pytest.mark.skipif(shutil.which("git") is None, reason="需要 git")
 @pytest.mark.parametrize(
     "path", ["data/zh2tw/stat.json", "gateway/zh2tw/stat.json", "zh2tw_v5/stat.json"]

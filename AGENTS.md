@@ -508,7 +508,10 @@ ffmpeg `atempo` 加速參考音（`gateway/reference_speed.py`），不再後製
 `{…}` 標記與 `pronunciations.json` 的詞不轉換。對照表**授權未定、不可提交**，比照 `.env`：放在機器上，用
 `VOXCPM_ZH2TW_TABLE` 指定容器內路徑（建議從 NAS 複製到 `data/zh2tw/`，不要直接讀 NAS）。沒填、路徑錯或檔案壞掉，
 服務照常啟動與合成，打開選項的請求照原文念並標 `X-Taigi-Convert: unavailable`；歷史與批次狀態的 `taigi_convert`
-同值。`taigi_domain=hospital`（v8 起，預設空）改用醫院問答用語，只在 `taigi_convert` 打開時有效，沒打開就忽略，
+同值。轉換程式與對照表 2026-12-31 更新到語料端的 v7（語料端把先前的 v8 併回 v7，之後都沿用這個號碼）：
+程式在 `gateway/zh2tw/converter.py`，對照表要換成同一批的 `stat.json`，兩個一起換；換完要重啟 `app` 才生效。
+這版也會套正式站測過的固定說法（如 疼痛→疼、低於90→無到90），多數只有 ASR 聽寫驗過，沒有台語母語者審過。
+`taigi_domain=hospital`（預設空）改用醫院問答用語，只在 `taigi_convert` 打開時有效，沒打開就忽略，
 其他值 422；詞表是照 PM 定版寫的十幾個常用詞，在 `gateway/zh2tw/converter.py` 的 `HOSPITAL`。實際念的文字看 `X-Taigi-Text`（percent-encoding，150 字截斷）與 `taigi_text`。需要 `jieba==0.42.1`，要重建映像才有。
 
 **CastVoice 金鑰可多把（2026-12-08）**：`TTS_API_KEY` 用逗號分隔可放多把（去空白、忽略空字串），

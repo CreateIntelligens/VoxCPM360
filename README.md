@@ -289,6 +289,10 @@ and on each item of `POST /api/v1/tts/synthesize/batch`.
   empty, a wrong path or a broken file the service starts and synthesizes as
   usual, logs one line, and the studio greys out the switch with the reason. The
   Mandarin service never converts.
+- The rules and the table are delivered together (currently v7 of 2026-12-31).
+  Replace both at the same time and restart the service; neither is reloaded.
+- Some medical and everyday words are replaced with fixed wording chosen because
+  speech recognition understood it better (for example 低於90 → 無到90).
 - About 3% of words are converted wrongly, no native speaker has reviewed the
   table, and names of people and places are only partly protected. The choice
   between 咱 and 阮 for 我們 is wrong about three times in ten.
